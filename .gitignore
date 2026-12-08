@@ -1,0 +1,5 @@
+~*.lck
+*.kicad_pcb-bak
+*.kicad_sch-bak
+*.kicad_pro-bak
+.history/
