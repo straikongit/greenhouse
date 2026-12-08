@@ -62,9 +62,12 @@ Rotation convention (measured): KiCad rot 90 maps local (px,py) -> (fx+py, fy-px
 |---|---|---|
 | Buck 12 V -> 5 V (keep AMS1117 as 5 V -> 3.3 V) | **Module**, not bare IC | Decided; module model TBD |
 | NEMA17 driver (A4988 / DRV8825 / TMC2208 clone) | **Module header**, not bare IC | Decided; clone model TBD |
-| Temp/humidity sensor (SHT3x or BME280 class, I2C) | Planned | IC vs 4-pin breakout header: OPEN |
-| RTC (DS3231M, I2C 0x68, built-in crystal + CR1220) | Planned | IC + holder vs module header: OPEN |
+| Temp/humidity sensor — **2 units**, external, plugged in via connectors | Planned | Part (SHT3x vs BME280) and connector type: OPEN; both share one I2C bus (distinct addresses via ADDR/SDO) |
+| RTC (DS3231M, I2C 0x68, built-in crystal + CR1220) | **Confirmed** (requested twice) | IC + holder vs module header: OPEN |
 | Mist maker module (added late) | Planned | 5 V vs 12 V variant; control method: OPEN |
+| All peripherals external — fan, mist maker, NEMA17, both sensors | Board provides connectors | Connector family per peripheral: OPEN (candidates below) |
+| Power input — solar panel / battery, not a 12 V adapter | Decided | Battery chemistry/voltage: OPEN; charge controller on-board vs off-board: OPEN |
+| Solar/battery measurement module on the board | Decided | INA219 module (I2C: V+I+P) vs resistor divider into ESP32 ADC: OPEN |
 | Board rescale | OPEN | A: rescale ~70x50 mm one board; B: keep 45x35 + daughter; C: buck first only |
 
 Why a buck is required (measured/documented): the AMS1117 from 12 V at the ESP32 WiFi peak (~500 mA class, Espressif guidelines) dissipates ~4.4 W in SOT-223 — not survivable. Buck at ~90 % dissipates ~0.2 W; keeping the AMS1117 as 5 V -> 3.3 V drops its peak dissipation to ~0.85 W.
@@ -79,26 +82,52 @@ Power budget (inferred, verify at implementation):
 - 5 V rail (buck output): ESP32 via LDO ~0.5 A peak (linear: Iin ~= Iout) + 5 V mist module ~0.3 A + logic ~0.1 A ~= 0.9 A. A 3 A buck module covers this.
 - 12 V rail: logic (via buck, ~0.3 A) + fan (few hundred mA) + mist 12 V variant ~0.2 A + NEMA17 driver 1-2 A. The SS34 (3 A) on the input is marginal once the motor is added; upgrade to SS54 (5 A) or route the motor supply to the driver VM directly from J1, add a fuse, and widen motor traces (>=1 mm per amp is a common reference value, inferred — check IPC-2221 charts).
 
+### External peripherals, connectors, and power input (added in the second follow-up)
+
+All peripherals are external to the board; the board carries connectors for each:
+
+| Peripheral | External? | Board-side connection | Candidate connector |
+|---|---|---|---|
+| 12 V fan | yes | Already J2 terminal block | P5.08 terminal (existing) |
+| NEMA17 motor | yes | Driver module on board; motor lands on module terminals or a dedicated connector | OPEN |
+| Mist maker module | yes | Connector; if MOSFET-switched on board, 3-pin (switched+, GND, control) | 2-3 pin terminal/header, OPEN |
+| Temp/humidity sensor #1, #2 | yes | 4-pin each (VCC/GND/SDA/SCL), daisy-chained on the same I2C bus | 4-pin header or JST-PH, OPEN |
+| Solar panel (if charge controller on board) | yes | 2-pin input | P5.08 terminal, OPEN |
+| Battery | yes | 2-pin input + measurement tap | P5.08 terminal or JST, OPEN |
+
+Two-sensor addressing (documented): SHT3x ADDR pin selects 0x44/0x45; BME280 SDO selects 0x76/0x77 — two devices share one bus with one shared 4.7k pull-up pair. RTC (0x68) and an INA219 (0x40-0x45 via ADDR) can coexist on the same bus.
+
+Power input change: J1 currently means "12V IN" from an adapter. With solar/battery input, J1 becomes the battery (or panel+controller) input. If the battery is not 12 V, the `/+12V_IN` / `/VIN12` net names and the buck input range must be re-derived (inferred). Battery chemistry/voltage (1S/2S/3S Li-ion, LiFePO4, lead-acid) is OPEN and fixes: buck input range, measurement range, connector ratings, charge-controller choice.
+
+Measurement module options (inferred, verify at selection):
+- INA219 module (I2C, 0-26 V bus, 0.1 R shunt): battery voltage + charge/discharge current + power, one module. Recommended default.
+- Resistor divider into an ESP32 ADC pin: voltage only, no current. ESP32 ADC1 = GPIO32-39 (GPIO34-39 input-only); ADC2 is unusable while Wi-Fi is active (documented, Espressif) — use ADC1. ESP32 ADC is non-linear; calibrate or add an external ADC.
+- Charging path: on-board solar charge controller (e.g., CN3791 MPPT module) vs off-board controller with measurement only at the battery terminals — OPEN.
+
 ## 6. TODO for the next chat (ordered)
 
 **Phase 0 — decisions to collect from the user**
 1. Board rescale A/B/C (section 5).
 2. Buck module model + how it mounts (header pins vs screw terminals).
 3. Stepper driver clone (A4988 / DRV8825 / TMC2208) + header pinout.
-4. Sensor: IC vs breakout header; which part (SHT3x vs BME280).
+4. Sensors: 2x; part (SHT3x vs BME280); connector type (4-pin header vs JST-PH); addressing (ADDR/SDO) — both on one I2C bus.
 5. RTC: DS3231M SO-8 + CR1220 holder vs module header.
-6. Mist maker: 5 V vs 12 V variant; controlled (MOSFET) vs manual switch; water-level sensor yes/no.
-7. Fuse rating and motor-supply routing (through SS34/SS54 or direct from J1).
+6. Mist maker: 5 V vs 12 V variant; controlled (MOSFET) vs manual switch; water-level sensor yes/no; connector pinout.
+7. Battery: chemistry and voltage (1S/2S/3S Li-ion, LiFePO4, lead-acid?) — fixes buck input range, measurement range, connector ratings.
+8. Charge controller: on-board solar charge controller (e.g., CN3791 MPPT module) vs off-board controller with measurement only at battery terminals.
+9. Measurement module: INA219 (I2C) vs resistor divider into ESP32 ADC1 vs external ADC.
+10. Connector family per external peripheral (P5.08 terminal vs JST vs header); motor landing on driver-module terminals vs a dedicated board connector.
+11. Fuse rating and input routing once battery voltage is known.
 
 **Phase 1 — symbol library (`fan_qwen4.kicad_sym`)**
 - Extend `ESP32_WROOM32`: add SDA, SCL, STEP, DIR, MIST_EN (and optionally a battery/water ADC pin). Map new symbol pins to WROOM pad numbers (verify against the module datasheet; candidate free GPIOs 4, 13, 14, 16, 17, 18, 19, 21, 22, 25, 26, 27, 32, 33 — avoid 0/2/12/15 strapping and 6-11 flash). Keep `(power)`/`power_out` on GND/3V3 pins.
-- Add symbols/footprints: buck module header, stepper driver header, mist maker header, sensor header, DS3231M (SO-8) + CR1220 holder if IC route, fuse holder/polyfuse if chosen. Prefer simple pin-header footprints for modules.
+- Add symbols/footprints: buck module header, stepper driver header, mist maker connector (2-3 pin), **two** 4-pin sensor connectors, battery/solar input terminal, motor connector if dedicated, DS3231M (SO-8) + CR1220 holder if IC route, INA219 module header or divider resistors (+ optional external ADC), fuse holder/polyfuse if chosen. Prefer simple pin-header footprints for modules.
 
 **Phase 2 — board rescale (if A)**
 - `delete_graphics {layer:"Edge.Cuts"}` then `set_board_size {width:70, height:50}` (order matters; arcs block it). Re-place all existing refs; keep U1 rot 270 and the antenna wing over the edge. Add mounting holes (`add_mounting_hole`).
 
 **Phase 3 — schematic**
-- Place new components; wire with the established stub + `connect_to_net` pattern (batch, <=35 ops per call). New nets: I2C bus (SDA/SCL + 4.7k pull-ups to 3V3), STEP, DIR, MIST_EN, motor supply (VMOT), 5 V rail.
+- Place new components; wire with the established stub + `connect_to_net` pattern (batch, <=35 ops per call). New nets: I2C bus (SDA/SCL + one shared 4.7k pull-up pair to 3V3; shared by 2 sensors + RTC + INA219 if selected), STEP, DIR, MIST_EN, motor supply (VMOT), 5 V rail, solar/battery input (VIN) + measurement sense node.
 - Run `run_erc`; fix before sync.
 
 **Phase 4 — sync**
