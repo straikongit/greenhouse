@@ -7,7 +7,7 @@ State below is measured at the time of writing; re-verify with `run_drc` and `ru
 
 - Project dir: `/home/agent/workspace/testkicad/fan-qwen4/fan/` (`fan.kicad_pro`, `fan.kicad_sch`, `fan.kicad_pcb`, `sym-lib-table`)
 - Symbol library: `/home/agent/.pi/kicad-symbols/fan_qwen4.kicad_sym` (registered in `sym-lib-table`; lib_id form `fan_qwen4:<SYMBOL>`)
-- Schematic: ERC 0 errors / 0 warnings. Wiring is stub + net label per pin (`connect_to_net`), no drawn wires.
+- Schematic: **Phase 3 DONE (2026-12-09)** — ERC 0 errors / 0 warnings (measured after final fix). 28 parts + 5 PWR_FLAGs. U1 = `ESP32_DEVKITC_38`; U2/C2/C3 removed. Wiring is stub + net label per pin (`connect_to_net`), no drawn wires. **Schematic and PCB now diverge** — sync is Phase 4 (PCB still has old U2/C2/C3 footprints and the WROOM U1 footprint).
 - PCB: **90 x 60 mm** (Phase 2 rescale DONE, 2026-12-09), sharp-corner Edge.Cuts rectangle (0,0)-(90,60). 13 component footprints + 4 M3 mounting holes (H1-H4) placed at new positions (table in section 3). **No tracks, no vias, no zones** — old 45x35 routing (35 segments, 2 vias) and both GND pours were deleted; routing and pours are Phase 5 work.
 - DRC (last run, saved file): 23 errors — ALL `unconnected_items` (expected mid-phase; every net floats until Phase 5 routing). 55 warnings, all cosmetic silk. 0 clearance/courtyard/other errors. `schematic_parity: 5` (uninterpreted; was 1 pre-rescale — likely mid-phase artifact, recheck after Phase 4 sync).
 - Known cosmetic residual: U1 shield pad 39 (22 PTH segments, 0.2 mm holes, no net) — allowed only because `min_through_hole_diameter` is 0.2 in `fan.kicad_pro` (verified still 0.2 after both Phase-2 `save_project` runs; re-verify after any future save).
@@ -45,7 +45,23 @@ Current placement (90x60 board, Phase 2, measured via `get_component_pads`/`get_
 
 U1 antenna check (measured): at (73, 28) rot 270 the module fab body spans x 63.24-88.74, y 18.25-37.75 — antenna tip at x 88.74, **1.26 mm inset from the right edge, fully inside Edge.Cuts** (user rule satisfied). The footprint's antenna keep-out courtyard (local x -24..24, y -9.8..-30.74) maps to global x 82.8-103.7, y 4-52 and hangs off the board edge — that is a no-copper recommendation zone, not physical module; mounting holes H2 (79,4) and H3 (86,56) were placed outside it after DRC courtyard errors at the original corner positions.
 
-Nets (7 + 4 no-connect): `/+12V_IN` (J1.1, D2.1) · `/VIN12` (D2.2, C4.1, U2.3, D1.2, J2.1) · `/+3V3` (U2.2, U2.4 tab, C3.1, C2.1, C1.1, U1.2) · `/GND` (J1.2, C4.2, U2.1, C3.2, C2.2, C1.2, U1.1, R2.2, Q1.2) · `/FAN_DRIVE` (U1.37, R1.1) · `/FAN_GATE` (R1.2, R2.1, Q1.1) · `/FAN_SW` (Q1.3, D1.1, J2.2). No-connect by design: U1 EN(3), IO0(25), RX0(34), TX0(35).
+Nets (Phase 3, label text stored WITHOUT leading slash; KiCad adds the root-sheet `/` on the PCB side — label `GND` -> PCB net `/GND`; `"/GND"` and `"GND"` are DIFFERENT nets, confirmed by ERC `isolated_pin_label`):
+- Input chain: `VBAT` (J1.1, F1.1) -> `FUSED_12V` (F1.2, U6.1 VIN+, #FLG4) -> INA219 shunt -> `+12V_IN` (U6.2 VIN-, D2.1, F2.1, U3.1 Vin+). J1.1 relabeled from `+12V_IN` to `VBAT` so the shunt is not bypassed.
+- Motor branch: `VMOT` (F2.2, U4.1, #FLG5) — pre-diode, own 3 A blade fuse (F2 reuses the `FUSE` symbol).
+- Rails: `+5V` (U3.3 Vout+, U1.37 5V-pin, J5.1, J6.2) · `+3V3` (C1.1, U1.1, U4.3, U5.1, U7.1, J3.1, J4.1, J6.1, J8.1, R3.1, R4.1, #FLG3) · `GND` (#FLG1 + all returns) · `VIN12` (D2.2, C4.1, D1.2, J2.1, #FLG2 — unchanged; U2.3 gone).
+- I2C: `SDA` (U1.12/IO21, U5.4, U6.5, U7.4, J3.3, J4.3, R3.2) · `SCL` (U1.6/IO22, U5.3, U6.4, U7.3, J3.4, J4.4, R4.2); shared 4.7k pull-up pair R3/R4 to +3V3.
+- Control: `FAN_DRIVE` (U1.4/IO23, R1.1) — **moved off WROOM pad 37, which is the 5V pin on DevKitC** · `FAN_GATE`/`FAN_SW` unchanged · `STEP` (U1.19/IO26, U4.4) · `DIR` (U1.21/IO27, U4.5) · `MIST_EN` (U1.16/IO19, R5.1) -> `MIST_GATE` (R5.2, R6.1, Q2.G) -> Q2.D `MIST_SW` (Q2.3, J5.3) · `WATER_LVL` (U1.26/IO4, J7.2).
+- EXP: `IO13/IO14/IO16/IO17/IO18/IO32/IO33` on U1 pads 29/23/24/22/18/13/15 + J6 pins 5-11. `IO32` also carries J8.3 (soil probe, ADC1). J6.4 (IO4) no-connected — IO4 committed to water level.
+- No-connect flags (20): U1 pads 3,5,7,8,9,10,11,17,20,25,28,30,31,32,33,34,35,36,38 (EN, IO36, IO39, TX0, IO34, RX0, IO35, IO25, IO5, IO12, IO0, IO2, IO9, IO15, IO10, IO8, IO11, IO7, IO6) + J6.4 + U7.5 (ADDR).
+
+Schematic positions (added in Phase 3; mm, A4 landscape):
+U1 (241.3, 64.77) · U3 LM2596 (85.09, 74.93) · U4 TMC2208 (105.41, 74.93) · U5 DS3231 (105.41, 49.53) · U6 INA219 (49.53, 74.93) · U7 ADS1115 (105.41, 90.17) · F1 5A (64.77, 44.45) · F2 3A (64.77, 85.09) · Q2 AO3400 (165.1, 105.41) · R3/R4 4.7k (129.54, 30.48 / 44.45) · R5 100R (185.42, 105.41) · R6 10k (200.66, 105.41) · J3 BME280_0x76 (144.78, 30.48) · J4 BME280_0x77 (165.1, 30.48) · J5 MIST (185.42, 30.48) · J6 EXP-GPIO (274.32, 120.65) · J7 WATER_LEVEL (241.3, 110.49) · J8 SOIL (256.54, 110.49) · #FLG3/4/5 (39.37, 90.17 / 95.25 / 100.33).
+
+Phase-3 decisions superseding earlier notes:
+- **FAN_DRIVE = IO23 (U1 pad 4)** — the old "fan drive stays on U1.37" is obsolete: pad 37 is 5V on DevKitC-38.
+- **Soil probe J8.3 -> IO32 (ADC1 GPIO32)**, chosen over the ADS1115 path (ADS1115 symbol has no channel pins; that option would need symbol rework). ESP32 ADC non-linearity remains a known tradeoff; ADS1115 stays a reserved DNP expansion.
+- **Mist connector J5 = +5V / GND / MIST_SW (switched RETURN)**: the handout's "switched+, GND, control" wording is implemented as switched return because AO3400 is N-channel low-side (it cannot switch the positive rail); the module is power-switched, so no control pin is needed.
+- U7 (ADS1115) and J8 are wired and will get footprints; the DNP decision is deferred to BOM/PCB population (Konnect does not expose the per-instance `dnp` flag).
 
 Rotation convention (measured, 45x35 board era): KiCad rot 90 maps local (px,py) -> (fx+py, fy-px); rot 270 maps (px,py) -> (fx-py, fy+px). On the old 45x35 board, ESP32 at rot 270 put the antenna keepout wing off the right edge (X 44.3-65.2). OBSOLETE after rescale: the new board must keep the antenna fully inside Edge.Cuts (user rule) — re-derive U1 rotation/position on the 90x60 board.
 
@@ -84,7 +100,7 @@ All Phase 0 items closed in the third continuation session (greenhouse context; 
 
 I2C bus map (fixed): BME280 0x76/0x77 · DS3231 0x68 · INA219 0x40. No conflicts. Audit module on-board pull-ups at build time; remove duplicates so the shared pair is not paralleled below spec.
 
-ESP32 GPIO mapping (proposed — verify pad numbers against WROOM-32E datasheet in Phase 1): SDA=21, SCL=22, STEP=26, DIR=27, MIST_EN=19. Fan drive stays on the existing net (U1.37). Avoid strapping 0/2/12/15, flash 6-11, input-only 34-39, and GPIO25 (reserved IO0 no-connect).
+ESP32 GPIO mapping (Phase 3 final, on DevKitC-38 pads): SDA=IO21->12, SCL=IO22->6, STEP=IO26->19, DIR=IO27->21, MIST_EN=IO19->16, **FAN_DRIVE=IO23->4** (was "U1.37" on WROOM — obsolete, pad 37 is 5V on DevKitC), WATER_LVL=IO4->26, EXP=IO13/14/16/17/18/32/33. Avoid strapping 0/2/12/15, flash 6-11, input-only 34-39, and GPIO25.
 
 Connector assignments (item 10, decided):
 - Battery in: J1 (existing P5.08) + 5 A blade fuse holder
@@ -148,13 +164,10 @@ Measurement module: RESOLVED — INA219 module (I2C, 0-26 V bus, 0.1 R shunt), a
 
 **Phase 2 — COMPLETE (2026-12-09).** Done: Edge.Cuts deleted + `set_board_size {90,60}`; all 35 old tracks deleted via IPC `delete_trace`; 2 vias + 2 stale GND zones removed by file edit while pcbnew stopped; all 13 refs re-placed (table above); 4 M3 holes H1-H4; DRC clean except expected unconnected errors. Remaining Phase-2 leftovers folded into later phases: DNP expansion footprint reservations happen with Phase 3 component placement; terminal-block wire-bend strip (~10 mm per P5.08 pole) is a Phase 5 routing constraint.
 
-**Phase 3 — schematic**
-- Replace U1 with `fan_qwen4:ESP32_DEVKITC_38`; drop board AMS1117/C2/C3 (DNP or remove); buck Vout+ -> DevKit "5V" pin (pad 37), buck GND -> GND. Power-budget line "ESP32 via LDO" now means the DevKit's own regulator fed from 5 V.
-- Place new components; wire with the established stub + `connect_to_net` pattern (batch, <=35 ops per call). New nets: I2C bus (SDA/SCL + one shared 4.7k pull-up pair to 3V3; shared by 2 sensors + RTC + INA219 if selected), STEP, DIR, MIST_EN, motor supply (VMOT), 5 V rail, solar/battery input (VIN) + measurement sense node.
-- Run `run_erc`; fix before sync.
+**Phase 3 — schematic: COMPLETE (2026-12-09).** Done: U1 replaced with `ESP32_DEVKITC_38`; U2/C2/C3 deleted (orphan stubs/labels cleaned manually); 22 instances added (U3-U7, F1/F2, Q2, R3-R6, J3-J8, #FLG3-5); 85 pins wired via `connect_to_net`; 20 no-connect flags; LM2596 `Vout-` pin type changed to passive in the library (two power_out pins on one net = ERC `pin_to_pin` error with #FLG1 on GND); label slashes stripped to match existing no-slash labels. **ERC 0 errors / 0 warnings.** PCB untouched — still Phase-2 state.
 
 **Phase 4 — sync**
-- `update_pcb_from_schematic` dry run, then apply with `dry_run:false` + `expected_plan_revision`. Watch for `footprint_pad_missing` (symbol pin names to pad numbers — no longer needed for U1, which is now a generic header symbol; applies to module headers if clone pin orders differ) and unnetted tab pads.
+- `update_pcb_from_schematic` dry run, then apply with `dry_run:false` + `expected_plan_revision`. Expect: U2/C2/C3 footprints removed; U1 footprint swapped RF_Module:ESP32-WROOM-32 -> PinHeader_2x19 (watch footprint-mismatch handling — may need manual delete of the old U1 footprint first); J1.1 pad net becomes `/VBAT`; ~19 new footprints appear (plan their 90x60 positions before or after sync); old U1 shield pad 39 vias disappear with the footprint swap (then `min_through_hole_diameter` 0.2 is no longer load-bearing). Watch for `footprint_pad_missing` on module headers if clone pin orders differ.
 
 **Phase 5 — layout and routing**
 - Route motor path first (widest traces), then 12 V distribution, then logic. Keep the DevKit antenna end clear (carrier fully inside Edge.Cuts; antenna end = header pads 1/2 orientation — document the socket orientation on the silk at placement).
@@ -178,6 +191,7 @@ Measurement module: RESOLVED — INA219 module (I2C, 0-26 V bus, 0.1 R shunt), a
 - No Konnect tool deletes vias or zones — do it by file edit with pcbnew stopped (zones/vias are invisible to `delete_graphics`). `pkill -f 'pcbnew fan.kicad_pcb'` kills the calling shell too (self-match) — check with `ps` after.
 - Mounting-hole courtyard is a 3.45 mm-radius circle; terminal-block P5.08 courtyard is local x -2.71..7.79, y -4..4 — keep holes clear of both (DRC `courtyards_overlap` / `npth_inside_courtyard` are errors).
 - ESP32-WROOM-32 antenna keep-out courtyard is huge (48 x 21 mm attached to the antenna end); at rot 270 it maps to global x fx+9.8..fx+30.7, y fy-24..fy+24. Keep holes/components out of it or DRC errors.
+- Phase-3 tool quirks (confirmed 2026-12-09): `delete_schematic_component` removes the symbol and its no-connect flags but LEAVES stub wires and net labels orphaned — delete labels (`delete_schematic_net_label {schematic, net, x, y}`) and wires (by uuid) manually; ERC `isolated_pin_label` warnings reveal leftovers. `connect_to_net` schema `{schematic, reference, pin_number, net}` and writes the net text verbatim — pass WITHOUT leading slash. `batch_add_no_connect {schematic, positions:[{x,y}]}` — coordinates are global pin endpoints (global = instance + local, with global_y = iy - ly, KiCad y-down). `update_symbols_from_library {schematic}` picks up library pin-type edits (no pin moves -> no refusal). ERC errors on unconnected PASSIVE pins too (not just inputs) — e.g. ADS1115 ADDR needed a no-connect flag. KiCad 10 schematic wires use `(pts (xy ..)(xy ..))`, not start/end.
 
 ## 8. Undo paths
 
