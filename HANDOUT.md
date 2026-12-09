@@ -8,9 +8,10 @@ State below is measured at the time of writing; re-verify with `run_drc` and `ru
 - Project dir: `/home/agent/workspace/testkicad/fan-qwen4/fan/` (`fan.kicad_pro`, `fan.kicad_sch`, `fan.kicad_pcb`, `sym-lib-table`)
 - Symbol library: `/home/agent/.pi/kicad-symbols/fan_qwen4.kicad_sym` (registered in `sym-lib-table`; lib_id form `fan_qwen4:<SYMBOL>`)
 - Schematic: ERC 0 errors / 0 warnings. Wiring is stub + net label per pin (`connect_to_net`), no drawn wires.
-- PCB: 45 x 35 mm, sharp-corner Edge.Cuts rectangle (4 `gr_line`). 13 footprints placed and rotated, routed (35 segments, 2 vias), GND pours on F.Cu + B.Cu refilled with thermal relief.
-- DRC (last run, `refill_zones:true, sync_live_board:true`): 0 errors, 0 unconnected, 49 warnings (all cosmetic `silk_overlap` / `silk_over_copper`). `schematic_parity: 1`.
-- Known cosmetic residual: U1 shield pad 39 (22 PTH segments, 0.2 mm holes, no net) — allowed only because `min_through_hole_diameter` was relaxed to 0.2 in `fan.kicad_pro`.
+- PCB: **90 x 60 mm** (Phase 2 rescale DONE, 2026-12-09), sharp-corner Edge.Cuts rectangle (0,0)-(90,60). 13 component footprints + 4 M3 mounting holes (H1-H4) placed at new positions (table in section 3). **No tracks, no vias, no zones** — old 45x35 routing (35 segments, 2 vias) and both GND pours were deleted; routing and pours are Phase 5 work.
+- DRC (last run, saved file): 23 errors — ALL `unconnected_items` (expected mid-phase; every net floats until Phase 5 routing). 55 warnings, all cosmetic silk. 0 clearance/courtyard/other errors. `schematic_parity: 5` (uninterpreted; was 1 pre-rescale — likely mid-phase artifact, recheck after Phase 4 sync).
+- Known cosmetic residual: U1 shield pad 39 (22 PTH segments, 0.2 mm holes, no net) — allowed only because `min_through_hole_diameter` is 0.2 in `fan.kicad_pro` (verified still 0.2 after both Phase-2 `save_project` runs; re-verify after any future save).
+- Undo: `backup/fan.kicad_pcb.pre-phase2` restores the 45x35 routed state.
 
 ## 2. Environment and IPC (documented — fragile, follow exactly)
 
@@ -23,21 +24,26 @@ State below is measured at the time of writing; re-verify with `run_drc` and `ru
 
 ## 3. Current parts and nets (measured from netlist `/tmp/fan_qwen4.net`)
 
+Current placement (90x60 board, Phase 2, measured via `get_component_pads`/`get_board_extents`):
+
 | Ref | Part | Footprint | Pos (x, y, rot) |
 |---|---|---|---|
-| J1 | CONN2 "12V IN" | TerminalBlock_bornier-2_P5.08mm | 3, 5, 0 |
-| D2 | SCHOTTKY SS34 | Diode_SMD:D_SMA | 6, 12, 0 |
-| C4 | CAP 10u | C_0805_2012Metric | 12, 12, 0 |
-| U2 | AMS1117-3.3 | SOT-223 | 8, 19, 0 |
-| C3 | CAP 10u | C_0805_2012Metric | 7, 25, 0 |
-| C2 | CAP 22u | C_0805_2012Metric | 11, 25, 0 |
-| C1 | CAP 100n | C_0805_2012Metric | 19, 12, 0 |
-| U1 | ESP32-WROOM-32E | RF_Module:ESP32-WROOM-32 | 34.5, 17.5, 270 |
-| R1 | 100R gate | R_0805_2012Metric | 43, 29, 270 |
-| R2 | 10k pull-down | R_0805_2012Metric | 41, 32, 270 |
-| Q1 | AO3400 | SOT-23 | 37, 31, 0 |
-| D1 | SS14 flyback | D_SMA | 33, 31, 90 |
-| J2 | CONN2 "FAN 12V" | TerminalBlock_bornier-2_P5.08mm | 3, 30, 0 |
+| J1 | CONN2 "12V IN" | TerminalBlock_bornier-2_P5.08mm | 14, 4, 0 |
+| D2 | SCHOTTKY SS34 | Diode_SMD:D_SMA | 7, 16, 0 |
+| C4 | CAP 10u | C_0805_2012Metric | 13, 16, 0 |
+| C1 | CAP 100n | C_0805_2012Metric | 15, 24, 0 |
+| U2 | AMS1117-3.3 | SOT-223 | 7, 24, 0 |
+| C3 | CAP 10u | C_0805_2012Metric | 7, 32, 0 |
+| C2 | CAP 22u | C_0805_2012Metric | 12, 32, 0 |
+| J2 | CONN2 "FAN 12V" | TerminalBlock_bornier-2_P5.08mm | 3, 44, 0 |
+| U1 | ESP32-WROOM-32E | RF_Module:ESP32-WROOM-32 | 73, 28, 270 |
+| D1 | SS14 flyback | D_SMA | 55, 50, 90 |
+| Q1 | AO3400 | SOT-23 | 60, 50, 0 |
+| R1 | 100R gate | R_0805_2012Metric | 66, 50, 270 |
+| R2 | 10k pull-down | R_0805_2012Metric | 62, 55, 270 |
+| H1-H4 | MountingHole_3.2mm_M3 | (NPTH) | 4,4 / 79,4 / 86,56 / 4,56 |
+
+U1 antenna check (measured): at (73, 28) rot 270 the module fab body spans x 63.24-88.74, y 18.25-37.75 — antenna tip at x 88.74, **1.26 mm inset from the right edge, fully inside Edge.Cuts** (user rule satisfied). The footprint's antenna keep-out courtyard (local x -24..24, y -9.8..-30.74) maps to global x 82.8-103.7, y 4-52 and hangs off the board edge — that is a no-copper recommendation zone, not physical module; mounting holes H2 (79,4) and H3 (86,56) were placed outside it after DRC courtyard errors at the original corner positions.
 
 Nets (7 + 4 no-connect): `/+12V_IN` (J1.1, D2.1) · `/VIN12` (D2.2, C4.1, U2.3, D1.2, J2.1) · `/+3V3` (U2.2, U2.4 tab, C3.1, C2.1, C1.1, U1.2) · `/GND` (J1.2, C4.2, U2.1, C3.2, C2.2, C1.2, U1.1, R2.2, Q1.2) · `/FAN_DRIVE` (U1.37, R1.1) · `/FAN_GATE` (R1.2, R2.1, Q1.1) · `/FAN_SW` (Q1.3, D1.1, J2.2). No-connect by design: U1 EN(3), IO0(25), RX0(34), TX0(35).
 
@@ -129,9 +135,9 @@ Measurement module: RESOLVED — INA219 module (I2C, 0-26 V bus, 0.1 R shunt), a
 
 ## 6. TODO for the next chat (ordered)
 
-**Phase 0 — COMPLETE (all 11 items decided, see section 5).** Remaining pre-Phase-1 verifications:
-1. User's LM2596 unit: input voltage rating >= 15 V; fixed-5 V vs ADJ version; set trim pot to 5.00 V before mounting.
-2. Tube fan current draw (fan is replaced later by one) — confirm 5 A main fuse and AO3400/trace sizing for /FAN_SW path (AO3400 practical continuous ~4-5 A; >= 1 mm per amp on motor/fan paths).
+**Phase 0 — COMPLETE (all 11 items decided, see section 5).** Pre-Phase-1 verifications:
+1. ~~User's LM2596 unit~~ RESOLVED by pick (user: "not known yet, you pick from experience", 2026-12-09): **fixed-5 V LM2596, input range 4.5-40 V** (covers the 11-14.6 V bus with margin; no ADJ trim pot to set or drift). If the unit actually bought is ADJ, set trim to 5.00 V before mounting.
+2. ~~Tube fan current~~ RESOLVED by pick (same message): assume **<= 1 A at 12 V** (typical 12 V tube/axial fans 0.2-0.8 A). Consequences: 5 A main fuse stays (generous, covers inrush); AO3400 (practical continuous ~4-5 A) fine for <= 2 A; 0.4 mm /FAN_SW traces fine for <= 1 A (IPC-2221 1 oz, ~10 degC rise); widen to >= 1 mm only if measured draw exceeds 2 A. Revisit if the actual fan is measured higher.
 3. ~~Verify ESP32 GPIO map~~ DONE: map verified against the WROOM-32E datasheet (pad table via Espressif/atomic14) and re-expressed on DevKit V1 header pads (U1 row above).
 
 **Phase 1 — symbol library (`fan_qwen4.kicad_sym`): COMPLETE** (this session; library verified via Konnect `list_symbols_in_library` + `get_symbol_info`, 21 symbols)
@@ -140,8 +146,7 @@ Measurement module: RESOLVED — INA219 module (I2C, 0-26 V bus, 0.1 R shunt), a
 - Module header pin orders are design assumptions (clones vary): confirm each against the user's actual module silkscreen at build time.
 - Undo: restore `/home/agent/workspace/testkicad/fan-qwen4/backup/fan_qwen4.kicad_sym.pre-phase1` (pre-Phase-1) or `...pre-devkitc38` (pre-DevKitC38 correction) over the library file, then reload in KiCad.
 
-**Phase 2 — board rescale (option A confirmed, 90 x 60 mm)**
-- `delete_graphics {layer:"Edge.Cuts"}` then `set_board_size {width:90, height:60}` (order matters; arcs block it). Re-place all existing refs. **U1 placement: antenna fully inside the outline (user rule — overhang breaks); the old 45x35-era "antenna wing over the edge" convention is obsolete; derive a fresh rotation/position on the 90x60 board with the antenna end inset from the edge.** Add mounting holes (`add_mounting_hole`). Reserve layout area for the DNP expansion footprints (section 5). Distribute terminal blocks along 2-3 edges (~10 mm wire-bend strip per P5.08 pole for 20 field cables).
+**Phase 2 — COMPLETE (2026-12-09).** Done: Edge.Cuts deleted + `set_board_size {90,60}`; all 35 old tracks deleted via IPC `delete_trace`; 2 vias + 2 stale GND zones removed by file edit while pcbnew stopped; all 13 refs re-placed (table above); 4 M3 holes H1-H4; DRC clean except expected unconnected errors. Remaining Phase-2 leftovers folded into later phases: DNP expansion footprint reservations happen with Phase 3 component placement; terminal-block wire-bend strip (~10 mm per P5.08 pole) is a Phase 5 routing constraint.
 
 **Phase 3 — schematic**
 - Replace U1 with `fan_qwen4:ESP32_DEVKITC_38`; drop board AMS1117/C2/C3 (DNP or remove); buck Vout+ -> DevKit "5V" pin (pad 37), buck GND -> GND. Power-budget line "ESP32 via LDO" now means the DevKit's own regulator fed from 5 V.
@@ -168,6 +173,11 @@ Measurement module: RESOLVED — INA219 module (I2C, 0-26 V bus, 0.1 R shunt), a
 - U2 pad 4 (tab) has no symbol pin — assign its net by direct pad edit if it lands on a trace.
 - Net names always carry the slash prefix (`/GND`, `/VIN12`, `/+3V3`).
 - Large `kicad_batch` payloads can hit the output token limit and not execute — split batches.
+- `kicad_batch` reports argument errors as empty messages; run the single `kicad_call` once to see the field error, then batch with corrected args.
+- Toolset/arg quirks found 2026-12-09: `load_toolset` takes `{name}` singular (repeat per toolset); `run_drc` needs `{board}`, `run_erc` needs `{schematic}` and lives in toolset `sch_export`; `set_component_placements` key is `placements`; `add_mounting_hole` takes `{board, x, y}` (default drill 3.2, auto-ref H1 — pass `reference` explicitly or it collides); `delete_graphics`/`set_board_size` worked in one batch.
+- No Konnect tool deletes vias or zones — do it by file edit with pcbnew stopped (zones/vias are invisible to `delete_graphics`). `pkill -f 'pcbnew fan.kicad_pcb'` kills the calling shell too (self-match) — check with `ps` after.
+- Mounting-hole courtyard is a 3.45 mm-radius circle; terminal-block P5.08 courtyard is local x -2.71..7.79, y -4..4 — keep holes clear of both (DRC `courtyards_overlap` / `npth_inside_courtyard` are errors).
+- ESP32-WROOM-32 antenna keep-out courtyard is huge (48 x 21 mm attached to the antenna end); at rot 270 it maps to global x fx+9.8..fx+30.7, y fy-24..fy+24. Keep holes/components out of it or DRC errors.
 
 ## 8. Undo paths
 
