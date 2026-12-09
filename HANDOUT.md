@@ -54,6 +54,7 @@ Rotation convention (measured, 45x35 board era): KiCad rot 90 maps local (px,py)
 - `set_board_size`: refuses to replace an existing arc-based outline; for a rescale, `delete_graphics {layer:"Edge.Cuts"}` first, then `set_board_size`.
 - `save_project`: persists the live board AND can revert hand-edits to `fan.kicad_pro` (it rewrote `min_through_hole_diameter` back to 0.3 once). Hand-edit the project file only while pcbnew is stopped, then relaunch pcbnew so it reloads.
 - `update_pcb_from_schematic`: apply requires `dry_run:false` + `expected_plan_revision` from a prior dry run.
+- `get_symbol_info`: takes `lib_id` (`"fan_qwen4:SYMBOL"`), not library_path+name. `list_symbols_in_library` takes `library_path`.
 - `get_footprint_info`: `footprint_path`, toolset `library`.
 
 ## 5. Planned extensions — decisions made so far (user, this session)
@@ -63,8 +64,9 @@ All Phase 0 items closed in the third continuation session (greenhouse context; 
 | Item | Decision | Notes |
 |---|---|---|
 | Board rescale | **A — 90 x 60 mm, one board** (chosen 2026-12; 70x50 rejected: ~3,900 mm² component subtotal exceeds 3,500 mm² board area) | Delete Edge.Cuts, then set_board_size; re-place all refs. **Antenna rule (user, hard): the ESP32 antenna must sit fully inside the board outline — no edge overhang** (mechanical-break risk in the greenhouse cabinet). Place the antenna end flush-inset along an edge, all copper inside Edge.Cuts. Same base-tier PCB price applies to 90x60 (JLC base tier to 100x100 mm). |
-| Buck 12 V -> 5 V | **LM2596 module, pin-header mount** (user owns one) | Verify user's unit: input rating >= 15 V (some clones 24 V-limited, fine; < 15 V, not fine); ADJ version needs trim pot set to 5.00 V before mounting. Efficiency <= 85 % measured at 12->5 V — accepted tradeoff. AMS1117 stays 5 V -> 3.3 V |
+| Buck 12 V -> 5 V | **LM2596 module, pin-header mount** (user owns one) | Verify user's unit: input rating >= 15 V (some clones 24 V-limited, fine; < 15 V, not fine); ADJ version needs trim pot set to 5.00 V before mounting. Efficiency <= 85 % measured at 12->5 V — accepted tradeoff. AMS1117 superseded by DevKit adoption (U1 row): buck 5 V -> DevKit VIN; board AMS1117 becomes DNP fallback |
 | NEMA17 driver | **TMC2208 clone module, socketed 2.54 mm header** | Motor supply to VMOT routed from battery+ ahead of the SS34 diode on its own 3 A fused branch (SS34 is 3 A — marginal for 1-2 A motor); coil current set via Vref pot to match NEMA17 rated phase current at build time |
+| U1 mounting | **ESP32-DevKitC 38-pin board (user-owned), socketed on 2x19 header** (user decision, soldering-beginner constraint) | NOT the 30-pin DOIT DevKit V1: user transcribed 19 silk labels that match Espressif DevKitC guide header J3 exactly (19/19, verified 2026-12). Buck 5 V feeds the "5V" pin (pad 37); onboard regulator makes the board AMS1117 redundant (DNP fallback). Whole carrier stays inside Edge.Cuts (antenna rule extends to the carrier); antenna end carries pads 1 (3V3) and 2 (GND), numbering increases toward USB. Symbol `fan_qwen4:ESP32_DEVKITC_38` (`PinHeader_2x19_P2.54mm_Vertical`): left col = guide J2 (pad = 2n-1): 3V3,EN,VP(VP=IO36),VN,IO34,IO35,IO32,IO33,IO25,IO26,IO27,IO14,IO12,GND,IO13,IO9,IO10,IO11,5V; right col = guide J3 (pad = 2n): GND,IO23,IO22,TX0,RX0,IO21,GND,IO19,IO18,IO5,IO17,IO16,IO4,IO0,IO2,IO15,IO8,IO7,IO6. GPIO map on DevKitC pads: SDA=IO21→12, SCL=IO22→6, STEP=IO26→19, DIR=IO27→21, MIST_EN=IO19→16. Flash pins IO6-IO11 (silk CLK,D0,D1,D2,D3,CMD, pads 31-38) at USB end — never use. IO0 (pad 28) exists on this board: keep no-connect (boot strapping). J2 column confirmed by user transcription (both ends match guide: 3V3,EN,VP,VN,34,35 ... GND,13,D2,D3,CMD,5V; middle 7 inferred, variant ruled out). |
 | Temp/humidity sensors x2 | **BME280**, 4-pin P5.08 connector each | Addresses 0x76 (SDO low) / 0x77 (SDO high); one shared I2C bus, one shared 4.7k pull-up pair |
 | RTC | **DS3231 module, socketed header** (0x68) | Module form chosen over bare SO-8 + CR1220 |
 | Mist maker | **5 V variant, board-switched via 2nd AO3400 low-side MOSFET**, 3-pin P5.08 connector (switched+, GND, control) | ~300 mA / ~2 W from the +5 V rail; water-level cutoff deferred to reserved expansion connector |
@@ -130,24 +132,28 @@ Measurement module: RESOLVED — INA219 module (I2C, 0-26 V bus, 0.1 R shunt), a
 **Phase 0 — COMPLETE (all 11 items decided, see section 5).** Remaining pre-Phase-1 verifications:
 1. User's LM2596 unit: input voltage rating >= 15 V; fixed-5 V vs ADJ version; set trim pot to 5.00 V before mounting.
 2. Tube fan current draw (fan is replaced later by one) — confirm 5 A main fuse and AO3400/trace sizing for /FAN_SW path (AO3400 practical continuous ~4-5 A; >= 1 mm per amp on motor/fan paths).
-3. Verify ESP32 GPIO map (SDA=21, SCL=22, STEP=26, DIR=27, MIST_EN=19) against the WROOM-32E datasheet during symbol extension.
+3. ~~Verify ESP32 GPIO map~~ DONE: map verified against the WROOM-32E datasheet (pad table via Espressif/atomic14) and re-expressed on DevKit V1 header pads (U1 row above).
 
-**Phase 1 — symbol library (`fan_qwen4.kicad_sym`)**
-- Extend `ESP32_WROOM32`: add SDA, SCL, STEP, DIR, MIST_EN (and optionally a battery/water ADC pin). Map new symbol pins to WROOM pad numbers (verify against the module datasheet; candidate free GPIOs 4, 13, 14, 16, 17, 18, 19, 21, 22, 25, 26, 27, 32, 33 — avoid 0/2/12/15 strapping and 6-11 flash). Keep `(power)`/`power_out` on GND/3V3 pins.
-- Add symbols/footprints (final list): LM2596 buck module 4-pin header (Vin+/Vin-/Vout+/Vout-), TMC2208 module header (STEP/DIR/VMOT/GND/VCC logic), DS3231 module header, INA219 module header, mist-maker 3-pin P5.08, **two** 4-pin P5.08 sensor connectors, 5 A blade fuse holder, motor-branch fuse holder if routed on-board, plus reserved DNP footprints: EXP GPIO header, moisture 3-pin P5.08, water-level 2-pin, ADS1115 header. No solar-panel connector (off-board controller).
+**Phase 1 — symbol library (`fan_qwen4.kicad_sym`): COMPLETE** (this session; library verified via Konnect `list_symbols_in_library` + `get_symbol_info`, 21 symbols)
+- `ESP32_WROOM32` pad extension OBSOLETE — superseded by DevKit adoption. New symbol `ESP32_DEVKITC_38` (38 pins, `Connector_PinHeader_2.54mm:PinHeader_2x19_P2.54mm_Vertical`), pinout from the official Espressif DevKitC user guide (J2/J3 tables); verified 19/19 against user's silk transcription of header J3. An earlier `ESP32_DEVKIT_V1` (30-pin DOIT) was created in error and removed.
+- Added: `LM2596` (PS, 4-pin 1x04 header), `TMC2208` (U, VMOT/GND/VCC/STEP/DIR, 1x05), `DS3231` (U, VCC/GND/SCL/SDA, 1x04), `INA219` (U, VIN+/VIN-/GND/SCL/SDA, 1x05 — current path through module shunt, verify pin order against the actual clone at build time), `ADS1115` (U, DNP reserved, 1x05), `EXP_HEADER` (J, 3V3/5V/GND + IO4/13/14/16/17/18/32/33, 1x11), `CONN3`/`CONN4` (J, bornier-3/4 P5.08 — covers mist 3-pin, sensors x2 4-pin, moisture 3-pin), `FUSE` (F, ATO blade holder, `Fuse:Fuseholder_Blade_ATO_Littelfuse_Pudenz_2_Pin`). Water-level 2-pin reuses existing `CONN2`. No motor-branch fuse holder symbol yet (add only if the motor branch is routed on-board).
+- Module header pin orders are design assumptions (clones vary): confirm each against the user's actual module silkscreen at build time.
+- Undo: restore `/home/agent/workspace/testkicad/fan-qwen4/backup/fan_qwen4.kicad_sym.pre-phase1` (pre-Phase-1) or `...pre-devkitc38` (pre-DevKitC38 correction) over the library file, then reload in KiCad.
 
 **Phase 2 — board rescale (option A confirmed, 90 x 60 mm)**
 - `delete_graphics {layer:"Edge.Cuts"}` then `set_board_size {width:90, height:60}` (order matters; arcs block it). Re-place all existing refs. **U1 placement: antenna fully inside the outline (user rule — overhang breaks); the old 45x35-era "antenna wing over the edge" convention is obsolete; derive a fresh rotation/position on the 90x60 board with the antenna end inset from the edge.** Add mounting holes (`add_mounting_hole`). Reserve layout area for the DNP expansion footprints (section 5). Distribute terminal blocks along 2-3 edges (~10 mm wire-bend strip per P5.08 pole for 20 field cables).
 
 **Phase 3 — schematic**
+- Replace U1 with `fan_qwen4:ESP32_DEVKITC_38`; drop board AMS1117/C2/C3 (DNP or remove); buck Vout+ -> DevKit "5V" pin (pad 37), buck GND -> GND. Power-budget line "ESP32 via LDO" now means the DevKit's own regulator fed from 5 V.
 - Place new components; wire with the established stub + `connect_to_net` pattern (batch, <=35 ops per call). New nets: I2C bus (SDA/SCL + one shared 4.7k pull-up pair to 3V3; shared by 2 sensors + RTC + INA219 if selected), STEP, DIR, MIST_EN, motor supply (VMOT), 5 V rail, solar/battery input (VIN) + measurement sense node.
 - Run `run_erc`; fix before sync.
 
 **Phase 4 — sync**
-- `update_pcb_from_schematic` dry run, then apply with `dry_run:false` + `expected_plan_revision`. Watch for `footprint_pad_missing` (map symbol pin names to pad numbers, as done for U1) and unnetted tab pads (assign `(net ...)` directly if the symbol lacks the pin).
+- `update_pcb_from_schematic` dry run, then apply with `dry_run:false` + `expected_plan_revision`. Watch for `footprint_pad_missing` (symbol pin names to pad numbers — no longer needed for U1, which is now a generic header symbol; applies to module headers if clone pin orders differ) and unnetted tab pads.
 
 **Phase 5 — layout and routing**
-- Route motor path first (widest traces), then 12 V distribution, then logic. Keep the ESP antenna area clear. GND pours after routing; `run_drc {refill_zones:true, sync_live_board:true}`.
+- Route motor path first (widest traces), then 12 V distribution, then logic. Keep the DevKit antenna end clear (carrier fully inside Edge.Cuts; antenna end = header pads 1/2 orientation — document the socket orientation on the silk at placement).
+- GND pours after routing; `run_drc {refill_zones:true, sync_live_board:true}`.
 - Fix crossings with the via + B.Cu detour pattern (proven at (13,21.3)/(6,21.3)).
 
 **Phase 6 — verification**
