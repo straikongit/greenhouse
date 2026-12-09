@@ -8,8 +8,8 @@ State below is measured at the time of writing; re-verify with `run_drc` and `ru
 - Project dir: `/home/agent/workspace/testkicad/fan-qwen4/fan/` (`fan.kicad_pro`, `fan.kicad_sch`, `fan.kicad_pcb`, `sym-lib-table`, `fp-lib-table`)
 - Symbol library: `/home/agent/.pi/kicad-symbols/fan_qwen4.kicad_sym` (registered in `sym-lib-table`; lib_id form `fan_qwen4:<SYMBOL>`). Footprint library: `/home/agent/.pi/kicad-footprints/fan_qwen4.pretty` (registered in `fan/fp-lib-table`). Both are OUTSIDE the repo — back them up separately.
 - Schematic: **Phase 3 DONE (commit `e166e3f`) + Phase-4 footprint-field edits** — ERC 0 errors / 0 warnings. 28 parts + 5 PWR_FLAGs + 21 no-connects; 106 net labels : 106 stub wires. U1 = `ESP32_DEVKITC_38` with Footprint `fan_qwen4:ESP32_DevKitC_38` in all three places (embedded template `fan.kicad_sch:1200`, U1 instance override `fan.kicad_sch:5881`, library property `fan_qwen4.kicad_sym:827`).
-- PCB: **Phase 4 sync APPLIED and SAVED** — 32 footprints (28 parts + H1-H4), 90 x 60 mm. Old U1 (WROOM), U2, C2, C3 deleted via `delete_component`; `update_pcb_from_schematic` added 19 footprints (0 conflicts; J1 pad 1 reassigned to `/VBAT`; H1-H4 preserved as board-only). U1 = `fan_qwen4:ESP32_DevKitC_38` with all 38 pads netted per the verified GPIO map. **The 19 new footprints sit at default off-board positions (x 6.7-19.3, y 3.25-294.7)** — on-board placement is the remaining Phase-4 step (section 6). Board still has **no tracks, no vias, no zones** (Phase 5).
-- DRC (last run, saved file, post-sync): **166 violations, 90 errors, 74 `unconnected_items`** (measured). The errors are placement conflicts at the default positions (`courtyards_overlap` J1/F1, F2/C4, F2/D2, C1/J3, J6/J7; `solder_mask_bridge`; `hole_clearance`; `pth/npth_inside_courtyard`) plus cosmetic silk; placement clears them, the 74 unconnected items persist until Phase 5 routing.
+- PCB: **Phase 4 COMPLETE (2026-12-09)** — 32 footprints (28 parts + H1-H4), 90 x 60 mm, ALL placed on-board (section 3 table). Sync (`update_pcb_from_schematic`, 19 adds, J1 pad 1 -> `/VBAT`, H1-H4 board-only) then placement via `set_component_placements` (25 refs: 19 relocated + 6 survivor moves D2/C4/C1/D1/Q1/R1; J1, J2, R2, H1-H4 unchanged). U1 = `fan_qwen4:ESP32_DevKitC_38` at (45, 1.45) rot 0, all 38 pads netted. Board still has **no tracks, no vias, no zones** (Phase 5).
+- DRC (last run, saved file, post-placement, refill+sync): **171 violations, 75 errors, 75 `unconnected_items`, 4 schematic-parity** (measured). ALL non-unconnected errors cleared (courtyards, holes, copper-edge). U1 anchor was first set at y 1.3 -> 2 `copper_edge_clearance` errors (pad edge 0.45 mm < 0.5 mm rule); fixed by y 1.45. The 75 unconnected items persist until Phase 5 routing (baseline was 74 pre-placement; the +1 is inferred: pads that physically touched at the crowded default positions merged into one unconnected item). Remaining warnings: 42 `silk_over_copper`, 28 `lib_footprint_mismatch` (uniform across all 28 footprints, no detail in JSON — investigate in Phase 6; possibly kicad-cli library-lookup context), 21 `silk_overlap`, 2 `silk_edge_clearance` — cosmetic, acceptable per Phase-6 criteria.
 - The old U1 shield-pad-39 residual is gone with the WROOM footprint (the new footprint has 38 pads, no shield). `min_through_hole_diameter` remains 0.2 in `fan.kicad_pro`; no longer load-bearing, re-verify after any `save_project` (section 7).
 - Undo: git `e166e3f` (Phase 3) / `8d8fc9d` (Phase 2); `backup/fan.kicad_pcb.pre-phase2` restores the 45x35 routed state.
 
@@ -25,44 +25,41 @@ State below is measured at the time of writing; re-verify with `run_drc` and `ru
 
 ## 3. Current parts and nets (measured from netlist `/tmp/fan_qwen4.net`)
 
-Placement (90x60 board). Phase-2 survivors (unchanged; U2/C3/C2 and the WROOM U1 were deleted in Phase 4):
+Final placement (Phase-4 complete; machine-verified pairwise courtyard overlap + hole clearance + on-board, 2026-12-09):
 
-| Ref | Part | Footprint | Pos (x, y, rot) |
+| Ref | Part | Pos (x, y, rot) | Note |
 |---|---|---|---|
-| J1 | CONN2 "12V IN" | TerminalBlock_bornier-2_P5.08mm | 14, 4, 0 |
-| D2 | SCHOTTKY SS34 | Diode_SMD:D_SMA | 7, 16, 0 |
-| C4 | CAP 10u | C_0805_2012Metric | 13, 16, 0 |
-| C1 | CAP 100n | C_0805_2012Metric | 15, 24, 0 |
-| J2 | CONN2 "FAN 12V" | TerminalBlock_bornier-2_P5.08mm | 3, 44, 0 |
-| D1 | SS14 flyback | D_SMA | 55, 50, 90 |
-| Q1 | AO3400 | SOT-23 | 60, 50, 0 |
-| R1 | 100R gate | R_0805_2012Metric | 66, 50, 270 |
-| R2 | 10k pull-down | R_0805_2012Metric | 62, 55, 270 |
-| H1-H4 | MountingHole_3.2mm_M3 | (NPTH) | 4,4 / 79,4 / 86,56 / 4,56 |
+| J1 | CONN2 "12V IN" | 14, 4, 0 | unchanged |
+| J2 | CONN2 "FAN 12V" | 3, 44, 0 | unchanged |
+| U1 | ESP32_DevKitC_38 | 45, 1.45, 0 | antenna overhangs ABOVE top edge (y<0); courtyard 43.48-71.92 x -6.09-48.71; USB end faces down-board |
+| F1 | 5A blade | 24.5, 16, 90 | vertical, right of J1 |
+| F2 | 3A blade | 31.5, 16, 90 | vertical, beside F1 |
+| U6 | INA219 1x05 | 38.5, 2, 0 | center column |
+| U3 | LM2596 1x04 | 38.5, 16.5, 0 | center column |
+| U4 | TMC2208 1x05 | 38.5, 28.5, 0 | center column |
+| U5 | DS3231 1x04 | 33, 41, 0 | |
+| U7 | ADS1115 1x05 | 26, 38, 0 | DNP candidate |
+| J6 | EXP-GPIO 1x11 | 78, 10, 0 | right edge, vertical; clears H2/H3/U1 |
+| D2 | SS34 | 30, 24, 0 | moved from (7,16) |
+| C4 | 10u | 30, 27.5, 0 | moved from (13,16) |
+| C1 | 100n | 74, 10, 0 | moved from (15,24) |
+| D1 | SS14 flyback | 55, 52.5, 90 | moved +2.5 y (clears U1 courtyard bottom) |
+| Q1 | AO3400 fan | 60, 51, 0 | moved +1 y |
+| R1 | 100R gate | 64, 51, 270 | moved (-2 x, +1 y) |
+| R2 | 10k pull-down | 62, 55, 270 | unchanged |
+| J3 | BME280 0x76 4-pin | 10.5, 55, 0 | bottom edge |
+| J4 | BME280 0x77 4-pin | 3, 24, 0 | left edge |
+| J7 | WATER_LEVEL 2-pin | 3, 34, 0 | left edge |
+| J8 | SOIL 3-pin | 32, 55, 0 | bottom edge |
+| J5 | MIST 3-pin | 69, 55, 0 | bottom-right, clears H3/R1 |
+| Q2 | AO3400 mist | 48, 51, 0 | |
+| R5 | 100R MIST_GATE | 51, 54, 0 | |
+| R6 | 10k mist pulldown | 47, 56.5, 0 | |
+| R3 | 4.7k SDA | 29.5, 42, 90 | between U7 and U5 |
+| R4 | 4.7k SCL | 29.5, 46, 90 | between U7 and U5 |
+| H1-H4 | MountingHole_3.2mm_M3 | 4,4 / 79,4 / 86,56 / 4,56 | unchanged |
 
-The 19 Phase-4 footprints, added by the sync at default positions (measured on disk after save; all off-board except F1/F2/J3/J4/J5, which collide with Phase-2 parts — these are the DRC error clusters):
-
-| Ref | Footprint | Pos (x, y) | Value / nets |
-|---|---|---|---|
-| F1 | Fuseholder_Blade_ATO_Littelfuse_Pudenz_2_Pin | 15.25, 3.25 | 5A, /VBAT -> /FUSED_12V |
-| F2 | Fuseholder_Blade_ATO_Littelfuse_Pudenz_2_Pin | 15.25, 14.75 | 3A, /+12V_IN -> /VMOT |
-| J3 | TerminalBlock_bornier-4_P5.08mm | 15.35, 27.0 | BME280_0x76 |
-| J4 | TerminalBlock_bornier-4_P5.08mm | 15.35, 40.0 | BME280_0x77 |
-| J5 | TerminalBlock_bornier-3_P5.08mm | 12.8, 53.0 | MIST |
-| J6 | PinHeader_1x11_P2.54mm_Vertical | 6.8, 76.5 | EXP-GPIO |
-| J7 | TerminalBlock_bornier-2_P5.08mm | 10.25, 100.0 | WATER_LEVEL |
-| J8 | TerminalBlock_bornier-3_P5.08mm | 12.8, 113.0 | SOIL |
-| Q2 | SOT-23 | 6.92, 123.77 | AO3400 |
-| R3 | R_0805_2012Metric | 6.68, 131.49 | 4.7k SDA pull-up |
-| R4 | R_0805_2012Metric | 6.68, 138.39 | 4.7k SCL pull-up |
-| R5 | R_0805_2012Metric | 6.68, 145.29 | 100R MIST_GATE |
-| R6 | R_0805_2012Metric | 6.68, 152.19 | 10k MIST gate pulldown |
-| U1 | fan_qwen4:ESP32_DevKitC_38 | 19.22, 185.54 | origin = pad 1 |
-| U3 | PinHeader_1x04_P2.54mm_Vertical | 6.8, 223.54 | LM2596 |
-| U4 | PinHeader_1x05_P2.54mm_Vertical | 6.8, 241.01 | TMC2208 |
-| U5 | PinHeader_1x04_P2.54mm_Vertical | 6.8, 258.49 | DS3231 |
-| U6 | PinHeader_1x05_P2.54mm_Vertical | 6.8, 275.96 | INA219 |
-| U7 | PinHeader_1x05_P2.54mm_Vertical | 6.8, 294.71 | ADS1115 (DNP candidate) |
+(Historical note: the 19 sync-added footprints sat at default off-board positions; all were relocated on-board in the Phase-4 placement step — final positions in the table above.)
 
 ### ESP32-DevKitC V4 geometry + custom footprint (documented, corroborated)
 
@@ -72,7 +69,7 @@ The 19 Phase-4 footprints, added by the sync at default positions (measured on d
 - Custom footprint `/home/agent/.pi/kicad-footprints/fan_qwen4.pretty/ESP32_DevKitC_38.kicad_mod` (registered via `fan/fp-lib-table`): 38 thru-hole pads (1.7 mm / 1.0 mm drill), pad 1 rect at local (0,0), J2 at x=0, J3 at x=25.4, y = (k-1)*2.54 toward the USB end. Antenna F.Fab rect local y -7.29..-1.25; **F.CrtYd x -1.52..26.92, y -7.54..47.26 -> courtyard 28.44 x 54.80 mm** (measured from the file).
 - Symbol pad mapping verified against Espressif's J2/J3 pinout: pad 2k-1 = J2.k, pad 2k = J3.k (pad 4 = IO23 = FAN_DRIVE, pad 12 = IO21 = SDA, pad 6 = IO22 = SCL, pad 37 = 5V).
 - Sources: wiki.adom.inc/adom/esp32-devkitc/files · espsss.fyi/reference/boards/esp32-devkitc-v4 (+ pinout.svg) · documentation.espressif.com DevKitC user guide + hardware design guidelines · kapycad.com · boxyourcircuit.com · teachmemicro.com.
-- **Antenna placement decision (user, Phase-4 dialog, 2026-12-09):** "follow Espressif's hardware design guidelines" — the antenna may extend OUTSIDE the baseboard edge — with orientation "Vertical, center-right". This supersedes the earlier hard "antenna fully inside Edge.Cuts" rule (section 5); reconfirm at the next thread before routing. Planned U1 anchor: origin near (45, ~1.3) rot 0 — module-end edge at the top board edge, antenna overhanging above y=0, USB end ~11.7 mm inboard of the bottom edge; courtyard x 43.5-71.9 clears the H2 (79,4) / H3 (86,56) hole courtyards (inferred from the courtyard extents; not yet applied).
+- **Antenna placement decision (user, Phase-4 dialog, 2026-12-09; RECONFIRMED 2026-12-09: "antenna extending above the top board edge is ok"):** "follow Espressif's hardware design guidelines" — the antenna may extend OUTSIDE the baseboard edge — orientation "Vertical, center-right". This supersedes the earlier hard "antenna fully inside Edge.Cuts" rule (section 5). APPLIED: U1 at (45, 1.45) rot 0 — pad 1/2 row at the top edge, antenna overhanging above y=0, USB end ~11.4 mm inboard of the bottom edge; courtyard x 43.48-71.92 clears H2 (79,4) / H3 (86,56). y=1.45 (not 1.3) because pads 1/2 (1.7 mm) need >= 0.5 mm copper edge clearance.
 
 Nets (Phase 3, label text stored WITHOUT leading slash; KiCad adds the root-sheet `/` on the PCB side — label `GND` -> PCB net `/GND`; `"/GND"` and `"GND"` are DIFFERENT nets, confirmed by ERC `isolated_pin_label`):
 - Input chain: `VBAT` (J1.1, F1.1) -> `FUSED_12V` (F1.2, U6.1 VIN+, #FLG4) -> INA219 shunt -> `+12V_IN` (U6.2 VIN-, D2.1, F2.1, U3.1 Vin+). J1.1 relabeled from `+12V_IN` to `VBAT` so the shunt is not bypassed.
@@ -92,7 +89,7 @@ Phase-3 decisions superseding earlier notes:
 - **Mist connector J5 = +5V / GND / MIST_SW (switched RETURN)**: the handout's "switched+, GND, control" wording is implemented as switched return because AO3400 is N-channel low-side (it cannot switch the positive rail); the module is power-switched, so no control pin is needed.
 - U7 (ADS1115) and J8 are wired and will get footprints; the DNP decision is deferred to BOM/PCB population (Konnect does not expose the per-instance `dnp` flag).
 
-Rotation convention (measured, 45x35 board era): KiCad rot 90 maps local (px,py) -> (fx+py, fy-px); rot 270 maps (px,py) -> (fx-py, fy+px). On the old 45x35 board, ESP32 at rot 270 put the antenna keepout wing off the right edge (X 44.3-65.2). OBSOLETE after rescale: the new board must keep the antenna fully inside Edge.Cuts (user rule) — re-derive U1 rotation/position on the 90x60 board.
+Rotation convention (measured, 45x35 board era): KiCad rot 90 maps local (px,py) -> (fx+py, fy-px); rot 270 maps (px,py) -> (fx-py, fy+px). On the old 45x35 board, ESP32 at rot 270 put the antenna keepout wing off the right edge (X 44.3-65.2). RESOLVED on the 90x60 board: U1 at (45, 1.45) rot 0, antenna overhanging above the top edge (y<0) per the reconfirmed Espressif-guideline decision.
 
 ## 4. Tool argument quirks (documented — confirmed this session)
 
@@ -114,7 +111,7 @@ All Phase 0 items closed in the third continuation session (greenhouse context; 
 
 | Item | Decision | Notes |
 |---|---|---|
-| Board rescale | **A — 90 x 60 mm, one board** (chosen 2026-12; 70x50 rejected: ~3,900 mm² component subtotal exceeds 3,500 mm² board area) | Delete Edge.Cuts, then set_board_size; re-place all refs. **Antenna rule (user, hard, Phase 2-3 era): the ESP32 antenna must sit fully inside the board outline — no edge overhang** (mechanical-break risk in the greenhouse cabinet). **SUPERSEDED (user, Phase-4 dialog, 2026-12-09): "follow Espressif's hardware design guidelines" — the antenna may overhang the baseboard edge (Espressif recommends outside + feed point at the edge); reconfirm before routing.** Same base-tier PCB price applies to 90x60 (JLC base tier to 100x100 mm). |
+| Board rescale | **A — 90 x 60 mm, one board** (chosen 2026-12; 70x50 rejected: ~3,900 mm² component subtotal exceeds 3,500 mm² board area) | Delete Edge.Cuts, then set_board_size; re-place all refs. **Antenna rule (user, hard, Phase 2-3 era): the ESP32 antenna must sit fully inside the board outline — no edge overhang** (mechanical-break risk in the greenhouse cabinet). **SUPERSEDED (user, Phase-4 dialog, 2026-12-09; RECONFIRMED 2026-12-09): "follow Espressif's hardware design guidelines" — the antenna may overhang the baseboard edge (Espressif recommends outside + feed point at the edge); applied at U1 (45, 1.45) rot 0.** Same base-tier PCB price applies to 90x60 (JLC base tier to 100x100 mm). |
 | Buck 12 V -> 5 V | **LM2596 module, pin-header mount** (user owns one) | Verify user's unit: input rating >= 15 V (some clones 24 V-limited, fine; < 15 V, not fine); ADJ version needs trim pot set to 5.00 V before mounting. Efficiency <= 85 % measured at 12->5 V — accepted tradeoff. AMS1117 superseded by DevKit adoption (U1 row): buck 5 V -> DevKit VIN; board AMS1117 becomes DNP fallback |
 | NEMA17 driver | **TMC2208 clone module, socketed 2.54 mm header** | Motor supply to VMOT routed from battery+ ahead of the SS34 diode on its own 3 A fused branch (SS34 is 3 A — marginal for 1-2 A motor); coil current set via Vref pot to match NEMA17 rated phase current at build time |
 | U1 mounting | **ESP32-DevKitC 38-pin board (user-owned), socketed on 2x19 header** (user decision, soldering-beginner constraint) | NOT the 30-pin DOIT DevKit V1: user transcribed 19 silk labels that match Espressif DevKitC guide header J3 exactly (19/19, verified 2026-12). Buck 5 V feeds the "5V" pin (pad 37); onboard regulator makes the board AMS1117 redundant (DNP fallback). Whole carrier stays inside Edge.Cuts (antenna rule extends to the carrier); antenna end carries pads 1 (3V3) and 2 (GND), numbering increases toward USB. Symbol `fan_qwen4:ESP32_DEVKITC_38` (`PinHeader_2x19_P2.54mm_Vertical`): left col = guide J2 (pad = 2n-1): 3V3,EN,VP(VP=IO36),VN,IO34,IO35,IO32,IO33,IO25,IO26,IO27,IO14,IO12,GND,IO13,IO9,IO10,IO11,5V; right col = guide J3 (pad = 2n): GND,IO23,IO22,TX0,RX0,IO21,GND,IO19,IO18,IO5,IO17,IO16,IO4,IO0,IO2,IO15,IO8,IO7,IO6. GPIO map on DevKitC pads: SDA=IO21→12, SCL=IO22→6, STEP=IO26→19, DIR=IO27→21, MIST_EN=IO19→16. Flash pins IO6-IO11 (silk CLK,D0,D1,D2,D3,CMD, pads 31-38) at USB end — never use. IO0 (pad 28) exists on this board: keep no-connect (boot strapping). J2 column confirmed by user transcription (both ends match guide: 3V3,EN,VP,VN,34,35 ... GND,13,D2,D3,CMD,5V; middle 7 inferred, variant ruled out). |
@@ -195,16 +192,12 @@ Measurement module: RESOLVED — INA219 module (I2C, 0-26 V bus, 0.1 R shunt), a
 
 **Phase 3 — schematic: COMPLETE (2026-12-09).** Done: U1 replaced with `ESP32_DEVKITC_38`; U2/C2/C3 deleted (orphan stubs/labels cleaned manually); 22 instances added (U3-U7, F1/F2, Q2, R3-R6, J3-J8, #FLG3-5); 85 pins wired via `connect_to_net`; 20 no-connect flags; LM2596 `Vout-` pin type changed to passive in the library (two power_out pins on one net = ERC `pin_to_pin` error with #FLG1 on GND); label slashes stripped to match existing no-slash labels. **ERC 0 errors / 0 warnings.** PCB untouched — still Phase-2 state.
 
-**Phase 4 — sync: DONE; placement REMAINING** (2026-12-09)
-- Done: custom footprint `fan_qwen4:ESP32_DevKitC_38` authored + registered (`fan/fp-lib-table`); Footprint field updated in all three locations (sch template, sch instance override, sym-lib property); pcbnew restarted so the new library loads; stale board refs U1/U2/C2/C3 deleted; `update_pcb_from_schematic` dry run -> ready (0 conflicts, 19 adds, J1 pad-1 update, H1-H4 board-only preserved); applied with `expected_plan_revision`; `save_project` (no arguments) persisted — 32 footprints on disk, U1 = `fan_qwen4:ESP32_DevKitC_38` with all pads netted. DRC baseline: 166 violations / 90 errors / 74 unconnected_items.
-- Remaining, in order:
-  1. Reconfirm the antenna-outside decision (supersedes the inside rule; see sections 3 and 5).
-  2. Placement map for the 19 off-board footprints on the 90x60 board: U1 vertical center-right per section 3 (courtyard 28.44 x 54.80 mm); terminal blocks at board edges for wire access with a ~10 mm wire-bend strip per P5.08 pole; keep clear of the H1-H4 hole courtyards (3.45 mm radius) and every other courtyard. Current DRC error clusters: F1/J1, F2/C4, F2/D2, C1/J3, J6/J7.
-  3. `set_component_placements {placements:[...]}`, then `save_project`, then `run_drc` — expect the courtyard/pad errors to clear; the 74 unconnected items remain until Phase 5.
-  4. Commit the placement as the Phase-4 follow-up (the sync itself is committed with the handout update preceding this list).
+**Phase 4 — COMPLETE** (2026-12-09)
+- Sync: custom footprint `fan_qwen4:ESP32_DevKitC_38` authored + registered (`fan/fp-lib-table`); Footprint field updated in all three locations (sch template, sch instance override, sym-lib property); pcbnew restarted so the new library loads; stale board refs U1/U2/C2/C3 deleted; `update_pcb_from_schematic` dry run -> ready (0 conflicts, 19 adds, J1 pad-1 update, H1-H4 board-only preserved); applied with `expected_plan_revision`; `save_project` (no arguments) persisted — 32 footprints on disk, U1 = `fan_qwen4:ESP32_DevKitC_38` with all pads netted.
+- Placement: antenna-outside decision reconfirmed by user; placement map designed offline with a pairwise courtyard-overlap / hole-clearance / on-board checker script (courtyard extents measured from the footprint library files; script was at /tmp/placecheck2.py — volatile, re-derive if needed); applied via `set_component_placements` (25 refs), U1 nudged 1.3 -> 1.45 after `copper_edge_clearance`, saved, DRC verified: all non-unconnected errors cleared (171 total / 75 errors all unconnected / 4 parity). `min_through_hole_diameter` still 0.2 after `save_project` (measured).
 
 **Phase 5 — layout and routing**
-- Route motor path first (widest traces), then 12 V distribution, then logic. Keep the DevKit antenna region clear per the Phase-4 decision (antenna outside per Espressif, unless the inside rule is reconfirmed; antenna end = header pads 1/2 orientation — document the socket orientation on the silk at placement).
+- Route motor path first (widest traces), then 12 V distribution, then logic. Antenna region: U1 pads 1/2 row at the top edge, antenna overhang above y=0 — keep the overhang strip (F.Fab antenna rect global y -5.84..0.2 within x 45-71.9) and a few mm inboard of it clear of copper obstructions if practical. Terminal-block wire-bend strip (~10 mm per P5.08 pole) applies at J1/J2/J3/J4/J5/J7/J8; J4 (3,24) and J7 (3,34) are on the left edge with 6 mm between courtyards — wire access from the x<0 side.
 - GND pours after routing; `run_drc {refill_zones:true, sync_live_board:true}`.
 - Fix crossings with the via + B.Cu detour pattern (proven at (13,21.3)/(6,21.3)).
 
