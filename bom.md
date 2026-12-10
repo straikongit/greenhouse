@@ -85,15 +85,50 @@ board (HANDOUT §5). The board measures at the battery terminals via INA219 only
 
 ## PCB fabrication
 
-| Item | Spec | Est. |
-|------|------|------|
-| fan-qwen4 board | 90×60 mm, 2-layer, JLC base tier; Gerbers NOT yet exported (HANDOUT §0.5 step 3) | few € per small batch est. |
+| Item | Spec | Status |
+|------|------|--------|
+| fan-qwen4 board | 90×60 mm, 2-layer, FR-4 1.6 mm, HASL | Gerbers NOT yet exported (HANDOUT §0.5 step 3); DRC-clean, audit rev. 2 |
+
+Board fits every promo tier: ≤100×100 mm, 2 layers, 54 cm².
+
+### Vendor comparison — 5 bare 2-layer boards, shipping to Germany
+
+Documented: protoship.dev (checked 4 Nov 2026, each maker's own quote tool) and
+pcbtools.eu (checked 23 Sep 2026). Prices volatile — re-check the live quote tool.
+
+| Maker | Made in | Boards (5 pcs) | Shipping | Customs/VAT | Door-to-door |
+|---|---|---|---|---|---|
+| JLCPCB | China | $4.00 web ($2.00 via JLCONE app) | $7.04 (Global Standard Direct Line, 9–11 biz days) | VAT via IOSS at checkout; €3 duty + €2 fee pre-collected on that line | ~1.5–2 weeks |
+| PCBWay | China | $5.00 (promo page advertises $5 for **10** pcs — conflicts with protoship's $5/5 measurement; promo moved) | $6.04 (6–10 biz days) | VAT/duty **not included** unless IOSS/DTP/DDP chosen at checkout (terms 22 Oct 2026) | ~1.5 weeks |
+| AISLER | Germany | €40.50 per set of 3 at 100×100 (our 54 cm² board quotes lower via calculator); Beautiful Boards from €14.20 | Free, DE 2 biz days | None — ships from DE, VAT included | Budget 10 biz days; Blitz 6 pcs €118.02 in 2 biz days |
+| Multi-CB | Germany | 80×100 mm 2-layer reference: €35 standard / €14.80 "saving" tier | DE | None | From 4 biz days; **express from 1 day** (respin option); single boards accepted |
+| Eurocircuits | DE/HU | Online calculator | DE | None | 3 biz days (proto) |
+| OSH Park | USA | $5/sq in × 3 copies ≈ $42 for our area | US→DE extra | Import on top | 9–12 days — not competitive from DE |
+
+Landed cost (inferred, arithmetic on the documented figures): JLCPCB/PCBWay ≈ **€14–17**
+for five boards incl. shipping, 19 % VAT, EU fees. AISLER ≈ **€40.50 for three**, no
+customs. Multi-CB €14.80–35, single boards.
+
+EU fee changes deciding this (documented, Council of the EU via both sources):
+- Since 1 Jul 2026: flat **€3 duty per tariff line** on consumer parcels < €150.
+- Since 1 Nov 2026: **€2 fee per item**.
+- Courier disbursement fee if advanced: 2–10 %, minimum €12–21 (JLCPCB FAQ via
+  pcbtools.eu) — exceeds the order value on a $11 order. Mitigations: JLC's Global
+  Standard Direct Line pre-collects; PCBWay needs IOSS/DTP/DDP at checkout; or buy EU.
+
+Design-rule fit (measured from the board): min track/gap 0.2 mm — inside JLC's 0.10 mm
+and AISLER's 0.15 mm limits. **Borderline: via drill is exactly 0.3 mm** — confirm in
+each quote tool before ordering (drill limits not published in the sources checked).
+
+Recommendation: JLCPCB for lowest cost (5 pcs, fees pre-collected, ~2 weeks); AISLER or
+Multi-CB to avoid customs and for 1-day respins. Prerequisite for any: export Gerbers +
+drill files (`kicad-cli pcb export gerbers`), then verify in a viewer.
 
 Manufacturing caveats carried from HANDOUT §0.4: solid pad connections (no thermal
-relief — THT pads harder to hand-solder), 0.6/0.3 mm vias (≈1 A each; VMOT path has a
-single via on the critical path — moot at the resolved fan's 0.17 A, motor branch is
-connector-landed on the TMC2208 module so board vias carry no motor current in the
-final build — verify at layout review), antenna keepout not honored near U1 pads 1/2.
+relief — THT pads harder to hand-solder); 0.6/0.3 mm vias (≈1 A each) with the VMOT path
+using a single via on the critical path (audit rev. 2 FAIL item — motor current does pass
+through that board via; moot at the fan's 0.17 A, relevant only if the NEMA17 runs ≥1 A);
+antenna keepout not honored near U1 pads 1/2 (audit: only intended feeds present, moot).
 
 ## Removed from the old BOM (and why)
 
