@@ -5,8 +5,8 @@ pads = json.load(open('/tmp/wiring/pads.json'))
 # pin functions from handout §0.7 / symbol definitions (documented)
 FUNC = {
  ('U1','1'):'3V3 out (DevKit)', ('U1','2'):'GND', ('U1','4'):'IO23 FAN_DRIVE', ('U1','6'):'IO22 SCL',
- ('U1','12'):'IO21 SDA', ('U1','13'):'IO32 soil ADC1', ('U1','14'):'GND', ('U1','15'):'IO33',
- ('U1','16'):'IO19 MIST_EN', ('U1','18'):'IO18', ('U1','19'):'IO26 STEP', ('U1','21'):'IO27 DIR',
+ ('U1','9'):'IO34 FAN_TACH (input-only)', ('U1','12'):'IO21 SDA', ('U1','13'):'IO32 soil ADC1', ('U1','14'):'GND', ('U1','15'):'IO33',
+ ('U1','16'):'IO19 MIST_EN', ('U1','18'):'IO18', ('U1','19'):'IO26 STEP', ('U1','20'):'IO5 FAN_PWM (LEDC)', ('U1','21'):'IO27 DIR',
  ('U1','23'):'IO14', ('U1','26'):'IO4 WATER_LVL', ('U1','27'):'GND', ('U1','29'):'IO13', ('U1','37'):'5V in (DevKit VIN)',
  ('U3','1'):'Vin+', ('U3','2'):'GND', ('U3','3'):'Vout+ 5V', ('U3','4'):'GND',
  ('U4','1'):'VMOT', ('U4','2'):'GND', ('U4','3'):'VCC 3V3', ('U4','4'):'STEP', ('U4','5'):'DIR',
@@ -21,9 +21,11 @@ FUNC = {
  ('R1','1'):'series gate', ('R1','2'):'gate node', ('R2','1'):'pulldown top', ('R2','2'):'GND',
  ('R3','1'):'pull-up +3V3', ('R3','2'):'SDA', ('R4','1'):'pull-up +3V3', ('R4','2'):'SCL',
  ('R5','1'):'series gate', ('R5','2'):'gate node', ('R6','1'):'pulldown top', ('R6','2'):'GND',
+ ('R7','1'):'pull-up FAN_TACH', ('R7','2'):'+3V3', ('R8','1'):'series PWM (GPIO side)', ('R8','2'):'fan PWM input',
  ('C1','1'):'+3V3', ('C1','2'):'GND', ('C4','1'):'VIN12', ('C4','2'):'GND',
  ('J1','1'):'battery +', ('J1','2'):'battery −',
- ('J2','1'):'fan +', ('J2','2'):'fan −',
+ ('J2','1'):'fan + (VIN12, unswitched)', ('J2','2'):'fan − switched (FAN_SW)',
+ ('J2','3'):'fan tacho → IO34', ('J2','4'):'fan PWM ← IO5',
  ('J3','1'):'3V3', ('J3','2'):'GND', ('J3','3'):'SDA', ('J3','4'):'SCL',
  ('J4','1'):'3V3', ('J4','2'):'GND', ('J4','3'):'SDA', ('J4','4'):'SCL',
  ('J5','1'):'+5V', ('J5','2'):'GND', ('J5','3'):'MIST_SW switched −',
@@ -36,13 +38,13 @@ FUNC = {
 
 # group nets for ordering
 ORDER = ['/VBAT','/FUSED_12V','/+12V_IN','/VIN12','/VMOT','/+5V','/+3V3','/GND',
-         '/FAN_DRIVE','/FAN_GATE','/FAN_SW','/MIST_EN','/MIST_GATE','/MIST_SW',
+         '/FAN_DRIVE','/FAN_TACH','/FAN_PWM_GPIO','/FAN_PWM','/FAN_GATE','/FAN_SW','/MIST_EN','/MIST_GATE','/MIST_SW',
          '/SDA','/SCL','/STEP','/DIR','/WATER_LVL','/IO32','/IO13','/IO14','/IO16','/IO17','/IO18','/IO33']
 
 lines = []
 lines.append("# fan-qwen4 — per-net connection index (bench reference)")
 lines.append("")
-lines.append("Generated 2026-12-10 from `fan/fan.kicad_pcb` (pad coordinates, rotation-corrected, verified against handout §0.7) and `fan/fan.kicad_sch` netlist.")
+lines.append("Generated 2026-12-10 (post fan tacho/PWM change, §0.11) from `fan/fan.kicad_pcb` (pad coordinates, rotation-corrected, verified against handout §0.7) and `fan/fan.kicad_sch` netlist.")
 lines.append("Coordinates are board mm, origin top-left, +y down-board (KiCad convention).")
 lines.append("")
 for net in ORDER:

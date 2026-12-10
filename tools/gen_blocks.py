@@ -68,7 +68,7 @@ def comp(x0,y0,x1,y1,ref,value,pins):
     return ends
 
 # ---- title ----
-text(W//2,28,"fan-qwen4  —  component wiring diagram (all 32 footprints, by functional block)",24,True,"#111111","m")
+text(W//2,28,"fan-qwen4  —  component wiring diagram (all 34 footprints, by functional block)",24,True,"#111111","m")
 text(W//2,56,"Solid lines = wires within a block.  Colored dots = ports (net continues in another block; target named).  GND is a copper pour — all GND pads common, not drawn.  Nets: netlist export 2026-12-10.",12,False,"#444444","m")
 
 # ---- legend ----
@@ -121,7 +121,7 @@ text(1100,680,"no board connector involved.",12,False,"#444444","l")
 text(1100,500,"VIN12 rail feeds: J2.1 (fan +), D1.2 (flyback), C4.1",12,False,"#444444","l")
 
 # ================= BLOCK 3 : FAN DRIVER =================
-block(60,790,940,1150,"3 · FAN DRIVER — low-side switch, 12 V")
+block(60,790,940,1190,"3 · FAN DRIVER — low-side switch + tacho/PWM, 12 V")
 r1=comp(300,850,440,940,"R1","100 Ω series gate",[("L",895,"1","FAN_DRIVE",C_SIG),("R",895,"2","FAN_GATE",C_SIG)])
 q1=comp(490,840,650,980,"Q1","AO3400 N-MOSFET",[("L",870,"1","G",C_SIG),("B",570,"2","S",C_GND),("R",900,"3","D",C_SIG)])
 r2=comp(380,1010,520,1090,"R2","10 kΩ pulldown",[("L",1050,"1","FAN_GATE",C_SIG),("R",1050,"2","GND",C_GND)])
@@ -137,6 +137,8 @@ text(700,1048,"FAN_SW → J2.2 (fan −)",11,False,C_SIG,"m")
 text(914,878,"VIN12",10,False,C_12,"m")
 text(160,1116,"fan + unswitched (J2.1); MOSFET switches fan RETURN (J2.2).",12,False,"#444444","l")
 text(160,1136,"D1 clamps the fan's inductive kick to VIN12.",12,False,"#444444","l")
+text(160,1156,"FAN_TACH: J2.3 → U1.9 (IO34, input-only), R7 10 k pull-up to +3V3.",11,False,"#444444","l")
+text(160,1176,"FAN_PWM: U1.20 (IO5, LEDC ≈25 kHz) → R8 1 k → J2.4. Floating PWM = full speed.",11,False,"#444444","l")
 
 # ================= BLOCK 4 : MIST DRIVER =================
 block(60,1200,940,1490,"4 · MIST DRIVER — low-side switch, 5 V")
@@ -153,25 +155,25 @@ port(740,1310,C_SIG,"MIST_SW → J5.3","l",size=11)
 text(560,1478,"mist − wire → J5.3, NOT GND",12,True,"#8B0000","l")
 
 # ================= BLOCK 5 : ESP32 =================
-block(1380,180,2100,720,"5 · ESP32-DevKitC (U1) — socketed 2×19 header")
-rect(1600,230,1860,680,C_BOARD,3,"#eaf2f8")
+block(1380,180,2100,745,"5 · ESP32-DevKitC (U1) — socketed 2×19 header")
+rect(1600,230,1860,730,C_BOARD,3,"#eaf2f8")
 text(1730,255,"U1",16,True,C_BOARD,"m")
 text(1730,278,"ESP32-DevKitC 38-pin",12,False,C_BOARD,"m")
 text(1730,300,"antenna overhangs above top edge",10,False,C_BOARD,"m")
 lx=1600; rx=1860
 lp=[("1","+3V3 out → rails",C_3V3,340),("37","+5V in ← U3.3",C_5,380),
     ("2,14,27","GND",C_GND,420),("26","IO4 WATER_LVL ↔ J7",C_SIG,460),
-    ("13","IO32 ↔ J8.3/J6.10",C_SIG,500)]
+    ("13","IO32 ↔ J8.3/J6.10",C_SIG,500),("9","IO34 FAN_TACH ← J2.3 (R7 pull-up)",C_SIG,540)]
 for n,lab,c,y in lp:
     dot(lx,y,c); line([(lx-STUB,y),(lx,y)],c,3); text(lx-STUB-8,y,lab,12,False,c,"r")
 rp=[("4","IO23 FAN_DRIVE → block 3",C_SIG,340),("16","IO19 MIST_EN → block 4",C_SIG,380),
     ("19","IO26 STEP → U4.4",C_SIG,420),("21","IO27 DIR → U4.5",C_SIG,460),
     ("6","IO22 SCL → block 6",C_SCL,500),("12","IO21 SDA → block 6",C_SDA,540),
     ("29","IO13 → J6.5",C_SIG,580),("23","IO14 → J6.6",C_SIG,615),
-    ("18","IO18 → J6.9",C_SIG,650),("15","IO33 → J6.11",C_SIG,685)]
+    ("18","IO18 → J6.9",C_SIG,650),("15","IO33 → J6.11",C_SIG,685),("20","IO5 FAN_PWM → R8 → J2.4",C_SIG,715)]
 for n,lab,c,y in rp:
     dot(rx,y,c); line([(rx,y),(rx+STUB,y)],c,3); text(rx+STUB+8,y,f"{n}  {lab}",12,False,c,"l")
-text(1400,700,"IO16/IO17 spare (J6.7/8). Flash pins IO6–11 and strapping pins 0/2/12/15 never used. Full pin list: net-index.md.",11,False,"#444444","l")
+text(1400,738,"IO16/IO17 spare (J6.7/8). Flash pins IO6–11 and strapping pins 0/2/12/15 never used. Full pin list: net-index.md.",11,False,"#444444","l")
 
 # ================= BLOCK 6 : I2C BUS =================
 block(820,770,2100,1130,"6 · I²C BUS — shared SDA/SCL, 4.7 kΩ pull-up pair")
@@ -210,7 +212,7 @@ text(884,1118,"addresses fixed by hardware: BME280 0x76/0x77 via SDO link · DS3
 block(1380,1180,2100,1470,"7 · FIELD CONNECTORS & MOUNTING")
 f7=[("J7 water level (P5.08 2-pin):","1 = GND · 2 = WATER_LVL → U1.26 (IO4). Float switch, no polarity."),
     ("J8 soil probe (P5.08 3-pin):","1 = +3V3 · 2 = GND · 3 = signal → U1.13 (IO32, ADC1)."),
-    ("J2 fan (P5.08 2-pin):","1 = VIN12 (fan +, unswitched) · 2 = FAN_SW (fan −, switched by Q1)."),
+    ("J2 fan (P5.08 4-pin):","1 = VIN12 (+) · 2 = FAN_SW (−, Q1) · 3 = FAN_TACH → IO34 (R7 pull-up) · 4 = FAN_PWM ← IO5 (R8)."),
     ("J5 mist (P5.08 3-pin):","1 = +5V · 2 = GND · 3 = MIST_SW (switched return via Q2)."),
     ("J3 / J4 BME280:","wired in block 6. J3 unit = 0x76 (SDO low), J4 unit = 0x77 (SDO high)."),
     ("H1–H4:","M3 mounting holes at (4,4), (86,4), (4,56), (86,56) — no wiring."),]

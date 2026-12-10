@@ -56,7 +56,7 @@ def wire(pts, color, w=4):
     line(pts, color, w)
 
 text(W//2, 30, "fan-qwen4  —  connection guide", 26, True, "#111111", "m")
-text(W//2, 58, "Generated from fan.kicad_sch netlist (kicad-cli sch export netlist, 2026-12-10). Pin numbers = connector silk numbers.", 13, False, "#444444", "m")
+text(W//2, 58, "Generated from fan.kicad_sch netlist (kicad-cli sch export netlist, 2026-12-10, post tacho/PWM change). Pin numbers = connector silk numbers.", 13, False, "#444444", "m")
 
 BX0, BY0, BX1, BY1 = 620, 360, 1220, 760
 rect(BX0, BY0, BX1, BY1, C_BOARD, 3, "#eaf2f8")
@@ -107,16 +107,19 @@ text(305, 622, "to GPIO4 (input, no polarity)", 12, False, "#444444", "m")
 for n, lab, c, y in j7:
     dot(460, y, c); text(448, y, lab, 12, False, c, "r"); wire([(460, y), (592, y)], c)
 
-# J2 fan
-j2 = [(1, "+12 V switched (VIN12)", C_12, 700), (2, "GND", C_GND, 722)]
-left_conn(680, 742, "J2", "P5.08 2-pin")
+# J2 fan (4-pin since the tacho/PWM change, HANDOUT §0.11)
+j2 = [(1, "+12 V unswitched (VIN12)", C_12, 733), (2, "fan − switched (FAN_SW)", C_GND, 755),
+       (3, "FAN_TACH → IO34", C_SIG, 777), (4, "FAN_PWM ← IO5", C_SIG, 799)]
+rect(560, 675, 636, 815, C_BOX, 2, "#ffffff")
+text(598, 693, "J2", 14, True, "#111111", "m")
+text(598, 711, "P5.08 4-pin", 11, False, "#555555", "m")
 for n, lab, c, y in j2:
-    dot(592, y, c); text(592, y-16, str(n), 11, True, "#111111", "m")
-rect(150, 675, 460, 760, C_BOX, 2, "#fdf2e9")
-text(305, 700, "12 V fan / tube fan", 15, True, "#111111", "m")
-text(305, 722, "≤ 1 A assumed (re-measure at build)", 12, False, "#444444", "m")
+    dot(572, y, c); text(572, y-15, str(n), 11, True, "#111111", "m")
+rect(150, 680, 460, 815, C_BOX, 2, "#fdf2e9")
+text(305, 705, "12 V fan — LC-CF-120-PRO", 15, True, "#111111", "m")
+text(305, 727, "0.14 A rated · 0.17 A max · 4-wire PWM", 12, False, "#444444", "m")
 for n, lab, c, y in j2:
-    dot(460, y, c); text(448, y, lab, 12, False, c, "r"); wire([(460, y), (592, y)], c)
+    dot(460, y, c); text(448, y, lab, 12, False, c, "r"); wire([(460, y), (572, y)], c)
 
 def bottom_conn(x0, x1, label, sub):
     rect(x0, 730, x1, 790, C_BOX, 2, "#ffffff")
@@ -204,6 +207,9 @@ notes = [
     "   module silkscreen before mounting.",
     "• Power-up: battery → J1; confirm 5.00 V at",
     "   LM2596 output before seating the ESP32.",
+    "• Fan (LC-CF-120-PRO) 4-wire to J2: +12 V,",
+    "   switched −, tacho → IO34 (R7 10 k pull-up),",
+    "   PWM ← IO5 (R8 1 k). PWM floating = full speed.",
 ]
 for i, s in enumerate(notes):
     text(80, 140 + i * 21, s, 12, False, "#111111", "l")

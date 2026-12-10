@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1780" height="1260" viewBox="0 0 1780 1260">
 <rect width="1780" height="1260" fill="#ffffff"/>
 <text x="890" y="30" font-family="DejaVu Sans, sans-serif" font-size="26" font-weight="bold" fill="#111111" text-anchor="middle" dominant-baseline="middle">fan-qwen4  —  connection guide</text>
-<text x="890" y="58" font-family="DejaVu Sans, sans-serif" font-size="13" fill="#444444" text-anchor="middle" dominant-baseline="middle">Generated from fan.kicad_sch netlist (kicad-cli sch export netlist, 2026-12-10). Pin numbers = connector silk numbers.</text>
+<text x="890" y="58" font-family="DejaVu Sans, sans-serif" font-size="13" fill="#444444" text-anchor="middle" dominant-baseline="middle">Generated from fan.kicad_sch netlist (kicad-cli sch export netlist, 2026-12-10, post tacho/PWM change). Pin numbers = connector silk numbers.</text>
 <rect x="620" y="360" width="600" height="400" fill="#eaf2f8" stroke="#1a5276" stroke-width="3"/>
 <text x="920" y="560" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="bold" fill="#1a5276" text-anchor="middle" dominant-baseline="middle">fan-qwen4</text>
 <text x="920" y="586" font-family="DejaVu Sans, sans-serif" font-size="13" fill="#1a5276" text-anchor="middle" dominant-baseline="middle">controller board  90 × 60 mm</text>
@@ -66,22 +66,32 @@
 <circle cx="460" cy="622" r="5" fill="#555555"/>
 <text x="448" y="622" font-family="DejaVu Sans, sans-serif" font-size="12" fill="#555555" text-anchor="end" dominant-baseline="middle">WATER_LVL</text>
 <polyline points="460,622 592,622" fill="none" stroke="#555555" stroke-width="4"/>
-<rect x="580" y="680" width="80" height="62" fill="#ffffff" stroke="#222222" stroke-width="2"/>
-<text x="620" y="696" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="bold" fill="#111111" text-anchor="middle" dominant-baseline="middle">J2</text>
-<text x="620" y="714" font-family="DejaVu Sans, sans-serif" font-size="11" fill="#555555" text-anchor="middle" dominant-baseline="middle">P5.08 2-pin</text>
-<circle cx="592" cy="700" r="5" fill="#DC143C"/>
-<text x="592" y="684" font-family="DejaVu Sans, sans-serif" font-size="11" font-weight="bold" fill="#111111" text-anchor="middle" dominant-baseline="middle">1</text>
-<circle cx="592" cy="722" r="5" fill="#000000"/>
-<text x="592" y="706" font-family="DejaVu Sans, sans-serif" font-size="11" font-weight="bold" fill="#111111" text-anchor="middle" dominant-baseline="middle">2</text>
-<rect x="150" y="675" width="310" height="85" fill="#fdf2e9" stroke="#222222" stroke-width="2"/>
-<text x="305" y="700" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="bold" fill="#111111" text-anchor="middle" dominant-baseline="middle">12 V fan / tube fan</text>
-<text x="305" y="722" font-family="DejaVu Sans, sans-serif" font-size="12" fill="#444444" text-anchor="middle" dominant-baseline="middle">≤ 1 A assumed (re-measure at build)</text>
-<circle cx="460" cy="700" r="5" fill="#DC143C"/>
-<text x="448" y="700" font-family="DejaVu Sans, sans-serif" font-size="12" fill="#DC143C" text-anchor="end" dominant-baseline="middle">+12 V switched (VIN12)</text>
-<polyline points="460,700 592,700" fill="none" stroke="#DC143C" stroke-width="4"/>
-<circle cx="460" cy="722" r="5" fill="#000000"/>
-<text x="448" y="722" font-family="DejaVu Sans, sans-serif" font-size="12" fill="#000000" text-anchor="end" dominant-baseline="middle">GND</text>
-<polyline points="460,722 592,722" fill="none" stroke="#000000" stroke-width="4"/>
+<rect x="560" y="675" width="76" height="140" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<text x="598" y="693" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="bold" fill="#111111" text-anchor="middle" dominant-baseline="middle">J2</text>
+<text x="598" y="711" font-family="DejaVu Sans, sans-serif" font-size="11" fill="#555555" text-anchor="middle" dominant-baseline="middle">P5.08 4-pin</text>
+<circle cx="572" cy="733" r="5" fill="#DC143C"/>
+<text x="572" y="718" font-family="DejaVu Sans, sans-serif" font-size="11" font-weight="bold" fill="#111111" text-anchor="middle" dominant-baseline="middle">1</text>
+<circle cx="572" cy="755" r="5" fill="#000000"/>
+<text x="572" y="740" font-family="DejaVu Sans, sans-serif" font-size="11" font-weight="bold" fill="#111111" text-anchor="middle" dominant-baseline="middle">2</text>
+<circle cx="572" cy="777" r="5" fill="#555555"/>
+<text x="572" y="762" font-family="DejaVu Sans, sans-serif" font-size="11" font-weight="bold" fill="#111111" text-anchor="middle" dominant-baseline="middle">3</text>
+<circle cx="572" cy="799" r="5" fill="#555555"/>
+<text x="572" y="784" font-family="DejaVu Sans, sans-serif" font-size="11" font-weight="bold" fill="#111111" text-anchor="middle" dominant-baseline="middle">4</text>
+<rect x="150" y="680" width="310" height="135" fill="#fdf2e9" stroke="#222222" stroke-width="2"/>
+<text x="305" y="705" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="bold" fill="#111111" text-anchor="middle" dominant-baseline="middle">12 V fan — LC-CF-120-PRO</text>
+<text x="305" y="727" font-family="DejaVu Sans, sans-serif" font-size="12" fill="#444444" text-anchor="middle" dominant-baseline="middle">0.14 A rated · 0.17 A max · 4-wire PWM</text>
+<circle cx="460" cy="733" r="5" fill="#DC143C"/>
+<text x="448" y="733" font-family="DejaVu Sans, sans-serif" font-size="12" fill="#DC143C" text-anchor="end" dominant-baseline="middle">+12 V unswitched (VIN12)</text>
+<polyline points="460,733 572,733" fill="none" stroke="#DC143C" stroke-width="4"/>
+<circle cx="460" cy="755" r="5" fill="#000000"/>
+<text x="448" y="755" font-family="DejaVu Sans, sans-serif" font-size="12" fill="#000000" text-anchor="end" dominant-baseline="middle">fan − switched (FAN_SW)</text>
+<polyline points="460,755 572,755" fill="none" stroke="#000000" stroke-width="4"/>
+<circle cx="460" cy="777" r="5" fill="#555555"/>
+<text x="448" y="777" font-family="DejaVu Sans, sans-serif" font-size="12" fill="#555555" text-anchor="end" dominant-baseline="middle">FAN_TACH → IO34</text>
+<polyline points="460,777 572,777" fill="none" stroke="#555555" stroke-width="4"/>
+<circle cx="460" cy="799" r="5" fill="#555555"/>
+<text x="448" y="799" font-family="DejaVu Sans, sans-serif" font-size="12" fill="#555555" text-anchor="end" dominant-baseline="middle">FAN_PWM ← IO5</text>
+<polyline points="460,799 572,799" fill="none" stroke="#555555" stroke-width="4"/>
 <rect x="640" y="730" width="180" height="60" fill="#ffffff" stroke="#222222" stroke-width="2"/>
 <text x="730" y="748" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="bold" fill="#111111" text-anchor="middle" dominant-baseline="middle">J3</text>
 <text x="730" y="766" font-family="DejaVu Sans, sans-serif" font-size="11" fill="#555555" text-anchor="middle" dominant-baseline="middle">P5.08 4-pin</text>
@@ -235,4 +245,7 @@
 <text x="80" y="287" font-family="DejaVu Sans, sans-serif" font-size="12" fill="#111111" text-anchor="start" dominant-baseline="middle">   module silkscreen before mounting.</text>
 <text x="80" y="308" font-family="DejaVu Sans, sans-serif" font-size="12" fill="#111111" text-anchor="start" dominant-baseline="middle">• Power-up: battery → J1; confirm 5.00 V at</text>
 <text x="80" y="329" font-family="DejaVu Sans, sans-serif" font-size="12" fill="#111111" text-anchor="start" dominant-baseline="middle">   LM2596 output before seating the ESP32.</text>
+<text x="80" y="350" font-family="DejaVu Sans, sans-serif" font-size="12" fill="#111111" text-anchor="start" dominant-baseline="middle">• Fan (LC-CF-120-PRO) 4-wire to J2: +12 V,</text>
+<text x="80" y="371" font-family="DejaVu Sans, sans-serif" font-size="12" fill="#111111" text-anchor="start" dominant-baseline="middle">   switched −, tacho → IO34 (R7 10 k pull-up),</text>
+<text x="80" y="392" font-family="DejaVu Sans, sans-serif" font-size="12" fill="#111111" text-anchor="start" dominant-baseline="middle">   PWM ← IO5 (R8 1 k). PWM floating = full speed.</text>
 </svg>

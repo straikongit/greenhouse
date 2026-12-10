@@ -1,6 +1,6 @@
 # fan-qwen4 — per-net connection index (bench reference)
 
-Generated 2026-12-10 from `fan/fan.kicad_pcb` (pad coordinates, rotation-corrected, verified against handout §0.7) and `fan/fan.kicad_sch` netlist.
+Generated 2026-12-10 (post fan tacho/PWM change, §0.11) from `fan/fan.kicad_pcb` (pad coordinates, rotation-corrected, verified against handout §0.7) and `fan/fan.kicad_sch` netlist.
 Coordinates are board mm, origin top-left, +y down-board (KiCad convention).
 
 ## /VBAT  (2 pads)
@@ -33,7 +33,7 @@ Coordinates are board mm, origin top-left, +y down-board (KiCad convention).
 | C4.1 | 29.05 | 27.5 | VIN12 |
 | D1.2 | 55 | 50.5 | SS14 cathode (VIN12) |
 | D2.2 | 32 | 24 | SS34 cathode (VIN12) |
-| J2.1 | 3 | 44 | fan + |
+| J2.1 | 3 | 44 | fan + (VIN12, unswitched) |
 
 ## /VMOT  (2 pads)
 
@@ -51,7 +51,7 @@ Coordinates are board mm, origin top-left, +y down-board (KiCad convention).
 | U1.37 | 45 | 47.17 | 5V in (DevKit VIN) |
 | U3.3 | 38.5 | 21.58 | Vout+ 5V |
 
-## /+3V3  (11 pads)
+## /+3V3  (12 pads)
 
 | Pad | X (mm) | Y (mm) | Pin function |
 |---|---|---|---|
@@ -62,6 +62,7 @@ Coordinates are board mm, origin top-left, +y down-board (KiCad convention).
 | J8.1 | 32 | 55 | 3V3 |
 | R3.1 | 29.5 | 42.913 | pull-up +3V3 |
 | R4.1 | 29.5 | 46.913 | pull-up +3V3 |
+| R7.2 | 41.5 | 32.588 | +3V3 |
 | U1.1 | 45 | 1.45 | 3V3 out (DevKit) |
 | U4.3 | 38.5 | 33.58 | VCC 3V3 |
 | U5.1 | 33 | 41 | VCC 3V3 |
@@ -101,6 +102,28 @@ Coordinates are board mm, origin top-left, +y down-board (KiCad convention).
 | R1.1 | 64 | 50.087 | series gate |
 | U1.4 | 70.4 | 3.99 | IO23 FAN_DRIVE |
 
+## /FAN_TACH  (3 pads)
+
+| Pad | X (mm) | Y (mm) | Pin function |
+|---|---|---|---|
+| J2.3 | 13.16 | 44 | fan tacho → IO34 |
+| R7.1 | 41.5 | 34.413 | pull-up FAN_TACH |
+| U1.9 | 45 | 11.61 | IO34 FAN_TACH (input-only) |
+
+## /FAN_PWM_GPIO  (2 pads)
+
+| Pad | X (mm) | Y (mm) | Pin function |
+|---|---|---|---|
+| R8.1 | 73.5 | 22.413 | series PWM (GPIO side) |
+| U1.20 | 70.4 | 24.31 | IO5 FAN_PWM (LEDC) |
+
+## /FAN_PWM  (2 pads)
+
+| Pad | X (mm) | Y (mm) | Pin function |
+|---|---|---|---|
+| J2.4 | 18.24 | 44 | fan PWM ← IO5 |
+| R8.2 | 73.5 | 20.588 | fan PWM input |
+
 ## /FAN_GATE  (3 pads)
 
 | Pad | X (mm) | Y (mm) | Pin function |
@@ -114,7 +137,7 @@ Coordinates are board mm, origin top-left, +y down-board (KiCad convention).
 | Pad | X (mm) | Y (mm) | Pin function |
 |---|---|---|---|
 | D1.1 | 55 | 54.5 | SS14 anode (FAN_SW) |
-| J2.2 | 8.08 | 44 | fan − |
+| J2.2 | 8.08 | 44 | fan − switched (FAN_SW) |
 | Q1.3 | 60.938 | 51 | drain (FAN_SW) |
 
 ## /MIST_EN  (2 pads)
@@ -233,27 +256,3 @@ Coordinates are board mm, origin top-left, +y down-board (KiCad convention).
 |---|---|---|---|
 | J6.11 | 78 | 35.4 | IO33 |
 | U1.15 | 45 | 19.23 | IO33 |
-
-## No-connect pins (not wiring — do not probe as faults)
-
-| J6.4 | 78 | 17.62 | IO4 — committed to water level (GPIO4) |
-| U7.5 | 26 | 48.16 | ADDR — open (address defaults 0x48) |
-| U1.3 | 45 | 3.99 |  |
-| U1.5 | 45 | 6.53 |  |
-| U1.7 | 45 | 9.07 |  |
-| U1.8 | 70.4 | 9.07 |  |
-| U1.9 | 45 | 11.61 |  |
-| U1.10 | 70.4 | 11.61 |  |
-| U1.11 | 45 | 14.15 |  |
-| U1.17 | 45 | 21.77 |  |
-| U1.20 | 70.4 | 24.31 |  |
-| U1.25 | 45 | 31.93 |  |
-| U1.28 | 70.4 | 34.47 |  |
-| U1.30 | 70.4 | 37.01 |  |
-| U1.31 | 45 | 39.55 |  |
-| U1.32 | 70.4 | 39.55 |  |
-| U1.33 | 45 | 42.09 |  |
-| U1.34 | 70.4 | 42.09 |  |
-| U1.35 | 45 | 44.63 |  |
-| U1.36 | 70.4 | 44.63 |  |
-| U1.38 | 70.4 | 47.17 |  |
