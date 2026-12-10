@@ -1,0 +1,30 @@
+(rules PCB fan_route
+  (rule
+    (width 200.0)
+    (clear 200.0)
+  )
+  (class "Power06" "/+12V_IN" "/+5V" "/+3V3" "/VIN12" "/VMOT" "/VBAT" "/FUSED_12V"
+    (rule
+      (width 600.0)
+    )
+    (circuit
+      (use_layer F.Cu B.Cu)
+    )
+  )
+  (class "Gnd03" "/GND"
+    (rule
+      (width 300.0)
+    )
+    (circuit
+      (use_layer F.Cu B.Cu)
+    )
+  )
+  (class default
+    (rule
+      (width 200.0)
+    )
+    (circuit
+      (use_layer F.Cu B.Cu)
+    )
+  )
+)
