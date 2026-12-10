@@ -5,3 +5,4 @@
 .history/
 tools/freerouting-cli
 tools/out/
+__pycache__/
