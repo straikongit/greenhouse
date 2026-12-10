@@ -3,6 +3,108 @@
 Purpose: self-contained brief so a new chat can continue this KiCad project without re-deriving context.
 State below is measured at the time of writing; re-verify with `run_drc` and `run_erc` before editing.
 
+## 0. RESUME BRIEF — Phase 5/6 routing state (2026-12-10 07:35 UTC; supersedes §1 PCB bullet and §6 for PCB state)
+
+Sections 1–5 below are historical (Phases 0–4) and still valid for schematic/placement/decisions. This section is the live PCB state. **Re-derive everything marked "re-derive" from disk before editing** — the board file changes every batch.
+
+### 0.1 Current DRC (measured, `fan/fan-drc.json`, 2026-12-10 07:32 UTC)
+
+- **59 errors, 143 warnings, 43 unconnected_items, 4 schematic-parity.** Error types: shorting_items 21, hole_clearance 20, tracks_crossing 10, clearance 4, solder_mask_bridge 4. Warnings include via_dangling 28, track_dangling 8 (cosmetic-ish, cleaned in the file window).
+- DRC command that works: `cd .../fan && kicad-cli pcb drc fan.kicad_pcb --format json --severity-all --schematic-parity --all-track-errors`. **Do NOT redirect stdout** — it yields an empty file. The CLI writes `fan-drc.json` + `fan-drc.rpt` **in the board dir**; parse `fan-drc.json` there. JSON keys: `violations` (each with `type`, `severity`, `items[].description`), `unconnected_items` (each with `items[]`), `schematic_parity`.
+- Progression: 202 baseline → 143 violations/55 unconnected after Phases 1–5 → 91 errors/34 unconnected after Phase 6 signal routing → 63 errors/42 unconnected after first cleanup → **59 errors/43 unconnected after the SDA-west bridge fix (current)**. Unconnected 42→43 is a pair-split artifact, not a regression.
+
+### 0.2 Remaining 59 errors — conflict groups (measured from DRC items; re-derive exact coords from `fan-drc.json`)
+
+1. **/WATER_LVL via (44.3,30.4) vs U1 pad 23 /IO14** — ~6 errors (shorting ×2, hole_clearance ×2, clearance 0.1789, solder_mask_bridge ×2). The B riser x=42.3 (20.9→30.4) and the (42.3,30.4)→(44.3,30.4) leg sit too close to U1 pad 23. Move the riser (keep x ≤ ~41) or re-enter from a different y.
+2. **/MIST_SW vs /+5V** — ~9 errors: MIST_SW vias (67.8,57.9)/(71.6,57.2)/(76.2,57.2) and F track 3.8 mm vs +5V F 22.5 mm, +5V B 7.83/12.2 mm, via /+5V shorts/clearance/hole. The MIST_SW corridor at y≈57.2–57.9 collides with the +5V drops near J5 (69,55)/(74.08,55)/(79.16,55) and via /+5V (69,53),(69,58.2).
+3. **/FAN_SW vs /+3V3** — 4 errors: FAN_SW via + F tracks (7.0/2.0 mm) vs +3V3 F 30 mm trunk; hole_clearance + shorting.
+4. **/SCL vs /VMOT** — ~6 errors: SCL B riser x=34.8 (36.46 mm) and B stub 2.2 mm vs VMOT B 19.1/2.28/0.72 mm + via /VMOT. The x=34.8 riser crosses the VMOT B run.
+5. **/SDA orphan via (16.4,24) vs J4 pad 4 /SCL** — 5 errors. **Deletion requires the file window** (no `delete_via` tool; 8-char UUID prefixes fail silently — use full UUIDs from disk).
+6. **Crossings**: /STEP B (11.81) vs /DIR B (5.0); /MIST_SW B (6.9, the x=49 riser) vs /VIN12 B (24); /MIST_GATE B (6.45) vs /VIN12 B (24); /SCL F (2.7) vs /+3V3 F (11.5); via /SCL vs /VIN12 B (13.5); /+5V B (25.59) vs /SCL B (4.0).
+7. **/IO32 F (38.31) vs /WATER_LVL via** — 2 errors (shorting + hole_clearance).
+8. **/MIST_EN B (17.8) vs /+5V via and /MIST_SW via** — ~4 errors.
+9. **via /FAN_SW vs /MIST_SW B (18.8)** — 2 errors.
+
+### 0.3 Unconnected (43) — signal gaps still to wire (GND group ~24 items, phase 7)
+
+- **/SDA**: U7 pad 4 (26,45.62) has no feed (its old branch was deleted as dangling); needs a new feed — candidate verified corridor: F (15.8,34)→(24.2,34), F (24.2,34)→(24.2,45.62), F (24.2,45.62)→(26,45.62) (clears +3V3 F riser x=23.5 by 0.2, U7 pads 1–3, SCL F y=44.35 branch by 0.87). Also R3 pad 2 ↔ B-branch pairing artifacts — verify after DSA bridge lands.
+- **/SCL**: J3 pad 4 (25.74,55) and J4 pad 4 (18.24,24) unconnected (their old feeds were deleted). J3.4 is hard to feed: +3V3 F y=52.5 trunk (x 10.3–35.7) + VIN12 B y=52.5 (x 23.8–55.2) + VIN12 B (18.5–24, y 51.4) fence the area; verified open F corridor at y=57.2 south of J3/J8 pads (J8 pads block y 53.5–56.5 at x 30.5–43.66; R6 pads block y≤57.2 at x≤46.6 — stop F y=57.2 runs at x≤44.8). J4.4 candidate: reuse the deleted-stub area — verify against current disk state first.
+- **/MIST_SW**: Q2 pad 3 (48.938,51) is SMD F-only — the B riser (49,51→57.9) cannot reach it. Fix: F (48.94,51)→(49,51) stub + via /MIST_SW (49,51) (verified clear of Q2 p2 GND [46.325,47.8]×[51.65,52.25] and R5 p1 [49.575,50.6]×[53.3,54.7]); the existing B riser then connects through the via.
+- **/MIST_GATE**: R5 pad 2 (51.9125,54) unconnected; via /MIST_GATE is at (45.5,50.05) but the B riser top (45.5,56.5) dangles — the via belongs at (45.5,56.5) (file window or delete+re-add via Konnect). Q2 pad 1 (47.0625,50.05) connects via F (47.06,50.05..45.5,50.05) ✓. R5.2→Q2.1 link is congested (Q2 p2/p3 gap 0.4 mm too narrow for 0.4 trace); candidate: via /MIST_GATE (52.5,53.5) landing on R5.2 pad copper, then detour — re-verify; B (52.5,53.5→50.2) crosses VIN12 B y=52.5 ✗ so a layer hop is required.
+- **/IO13**: two vias unconnected to each other + F 5.65 mm track vs via — dangling vias (71.85,17.96), (49.5,37.01), (47.7,37.01) suspected; re-derive.
+- **/IO33**: U1 pad 15 (45,19.23) vs via /IO33 (40.6,19.23) gap — F stub (45,19.23)→(48.5,19.23) exists but the (40.6,19.23) via has no track; re-derive.
+- **/WATER_LVL**: F 13.2 mm track (29.1,20.3→42.3,20.3) vs via pair — connectivity artifact around vias (29.1,20.9)/(42.3,20.9); re-derive after group 1 fix.
+- **/+3V3, /+5V**: dangling track/via pairs (F 3.0 mm +3V3; +5V F 3.2 + B 3.2 + vias) — pre-existing, minor.
+- **GND (~24 items)**: J4.2↔J7.2, J1.2↔U6.3, J1.2↔J4.2, U7.2↔J3.2, C4.2↔U3.4, U5.2↔U7.2, J8.2↔U5.2, U6.3↔U3.3, U3.4↔U3.2, U3.4↔U4.2, U4.2↔U1.27, U4.2↔U5.2, U1.27↔U1.14, Q2.2↔J8.2, Q2.2↔Q1.2, R6.2↔Q2.2, Q1.2↔R2.2, R2.2↔J5.2, U1.2↔C1.2, U1.14↔J6.3, J6.3↔C1.2 — phase 7 wires/pours these.
+
+### 0.4 Orphan/dangling vias — file-window cleanup list (no `delete_via` tool; stop pcbnew, edit `fan.kicad_pcb`, relaunch)
+
+Confirmed dangling/dead (measured from disk dumps; re-derive — via_dangling count is 28):
+- /SDA (16.4,24) — DEAD, causes 5 errors vs J4 pad 4; uuid `f5b9363f-6d39-44e8-8303-93f207196290`
+- /SDA (32.5,49.36), (28.3,49.36), (32.5,47.5) — dangling
+- /SCL (22,24), (22.6,38), (21.4,38) — dangling
+- /MIST_SW (50.4,51), (68.2,46.4) — dangling
+- /WATER_LVL (42.9,19.9) — dangling
+- /IO13 (71.85,17.96), (49.5,37.01), (47.7,37.01) — dangling
+- /MIST_GATE via misplaced at (45.5,50.05) — should be (45.5,56.5)
+- ~19 pre-existing dangling vias from earlier phases — enumerate from `fan-drc.json` via_dangling items.
+
+### 0.5 Current routing inventory (measured from disk after the last save; **re-derive before editing**)
+
+Query pattern (works): regex over `(segment (start x y) (end x y) (width w) (layer "L") (net "/NAME") (uuid "U"))`; coordinates rounded to 6 dp on save (16.4 → 16.399999) — use flexible numeric matching. `find(net,x1,y1,x2,y2)` matches start/end **in order** — direction matters.
+
+- **/SDA**: East: U1.12 (70.4,14.15)→F(72.6,14.15..12.88)→F(72.6..42.2,12.88)→via(42.2,12.88)→B(42.2..37,12.88)→B(37,12.88..12.16)→B(37..38.5,12.16)→U6.5. West branch A: J4.3(13.16,24)→B(13.16..15.8,24)→via(15.8,24)→F(15.8,24..38)→via(15.8,38)→B(15.8..13.04,38)→B(13.04,38..57.5)→B(13.04..20.66,57.5)→B(20.66,57.5..55)→J3.3. West branch B (bridge, fixed 2026-12-10): U5.4(33,48.62)→B(19.5..33,49.5)→via(19.5,49.5)→F(17.5..19.5,49.5)→via(17.5,49.5)→B(17.7,49.5..55)→B(17.7..20.66,55)→J3.3 pad. R3.2 branch: B(31.5,48.62..41.09)→B(31.5..30.1,41.09)→R3.2. **U7.4 unfed (gap).**
+- **/SCL**: East: U1.6(70.4,6.53)→F(72.2,6.53..5.26)→F(72.2..42,5.26)→via(42,5.26)→B(42,5.26..5.8)→B(42..37,5.8)→B(37,5.8..9.62)→B(37..38.5,9.62)→U6.4. Mid: B(34.8,9.62..37,9.62)→B(34.8,9.62..46.08)→B(37,46.08..33,46.08)→B(32.5..33,46.08)→U5.3; tap via(33.5,46.08)→F(33.5..30.8,46.08)→F(30.8,46.08..45.09)→F(30.8..30,45.09)→R4.2. U7.3 branch (added 2026-12-10): F(29.5,45.09..44.35)→F(29.5..26,44.35)→F(26,44.35..43.08)→U7.3 ✓. **J3.4, J4.4 unfed (gaps).**
+- **/WATER_LVL**: F(8.08,34..28)→F(8.08..15,28)→via(15,28)→B(15..16.6,28)→via(16.6,28)→F(16.6..26.5,28.4)→F(26.5,28.4..28.6)→via(26.5,28.6)→B(26.5,28.6..20.9)→B(26.5..29.1,20.9)→via(29.1,20.9)→F(29.1,20.9..20.3)→F(29.1..42.3,20.3)→F(42.3,20.3..20.9)→via(42.3,20.9)→B(42.3,20.9..30.4)→B(42.3..44.3,30.4)→via(44.3,30.4)→F(44.3..70.4,30.66)→F(70.4,30.66..31.93)→U1.26. **Group-1 conflict at via (44.3,30.4)/U1 pad 23.**
+- **/MIST_SW**: B(49,51..57.9)→B(49..67.8,57.9)→via(67.8,57.9)→F(67.8..71.6,57.9)→F(71.6,57.9..57.2); F(68.2,51.4..71.6)→F(71.6,51.4..57.2)→via(71.6,57.2)→B(71.6..76.2,57.2)→via(76.2,57.2)→F(76.2..78.9,57.2)→F(78.9,57.2..57.9)→F(78.9..79.16,57.9)→F(79.16,57.9..55)→J5.3; F(76,57.9..79.16,57.9)+via(76,57.9). **Q2.3 unfed (SMD pad — needs F stub + via at (49,51)); group-2 conflicts vs +5V.**
+- **/VIN12**: B(22.5,27.5..41), B(18.5..22.5,41), B(18.5,41..51.7), B(18.5..24,51.4), B(24,51.4..52.5), B(24..31..55,52.5); F(32,24..26), F(29.05,26..27.5), F(32..29.05,26), F(22.5..29.05,27.5), F(3..22.5,41), F(3,44..41), F(55,52.5..50.5); vias (22.5,41),(55,52.5),(22.5,27.5),(36.5,52.5).
+- **/+3V3**: F trunks y=52.5 (3–10.5, 10.5–35.5), risers x=0.85 (24..52.5), x=23.5 (38..52.5), x=31.5 (41..52.5), x=35.5 (33.58..52.5), x=81.5 (10.9..48.7); F(76.5..46.5,48.7), F(35.5..38.5,33.58), F(31.5..29.5,42.91/46.91), F(31.5..33,41), F(32,52.5..55), F(10.5,52.5..55), F(51.5,48.7..52.5), B(46.5,48.7..1.45); vias (46.5,48.7),(46.2,33.2),(46.5,1.45),(24,41),(20,52.5).
+- Other nets (+5V, FAN_SW, FAN_GATE, FAN_DRIVE, MIST_EN, MIST_GATE, STEP, DIR, IO13/14/16/17/18/32/33, VMOT, FUSED_12V, +12V_IN): inventory in prior session dumps; **re-derive from disk** — do not trust old UUID lists (UUIDs change on every `modify_trace`; re-query before each batch).
+
+### 0.6 Verified design corridors and decisions (do not re-litigate without new measurements)
+
+- +3V3 west riser x=0.85; +5V east trunk x=81.2; +3V3 east riser x=81.5; VIN12 south detour y=51.4/52.5; IO32 descent x=50.5; IO13 via x=47.5 B riser; IO33 riser x=48.5, F run y=35.74.
+- I2C east feed on B y=5.8 (SCL) / B y=12.88 (SDA); SCL B riser x=34.8; SDA west drop originally x=20.2 (deleted — conflicts resolved by the 17.5/19.5 bridge).
+- WATER_LVL corridor: F y=28.4 → B x=26.5 → F y=20.3 (lowered from 20.9 to clear U3 pad 3 +5V at (38.5,21.58)) → B x=42.3 → via (44.3,30.4) → F y=30.66 → U1.26.
+- MIST_SW corridor: B x=49 → B y=57.9 → via (67.8,57.9) → F (avoids MIST_EN B riser x=67 and FAN_SW vias).
+- SDA bridge (fixed 2026-12-10): via (17.5,49.5) → F hop x=18.5 (VIN12 B riser) → via (19.5,49.5) → B y=49.5 → U5.4. Clears: VIN12 B riser x=18.5 by 0.2, U7 pad 5 by 0.29, +3V3 via (20,52.5) avoided by staying y≤49.7.
+- Blocked corridors (measured, do not retry): B bridge y=49.5 east of x=19.5 crosses VIN12 riser ✗; y=52.2 crosses +3V3 via (20,52.5) ✗; y=53.x fails J3.3 pad (0.1) or +3V3 via ✗; F west of +3V3 risers x=23.5/31.5/35.5 ✗; Q2 p2/p3 gap 0.4 mm too narrow for 0.4 trace ✗; R5.2→Q2.1 direct F path crosses Q2 p2 GND ✗.
+
+### 0.7 Tool quirks (accumulated; confirmed)
+
+- `route_trace`: `{board: FULL abs path, net_name: "/NAME", layer: "F.Cu"|"B.Cu", width, x1,y1,x2,y2}`. `add_via`: `{board, net_name, x, y}` (defaults drill 0.4/pad 0.8; passing size/drill fails silently).
+- `delete_trace` needs FULL uuid; 8-char prefixes fail silently. UUIDs change on every `modify_trace` → re-query before each batch.
+- `run_drc` accepts only `{board}` (+`timeout_ms`); `format`/`output_file`/`json_path` rejected. CLI redirect yields empty file — parse `fan-drc.json` in the board dir.
+- Konnect edits are in-memory until `save_project` (no arguments). Disk greps show STALE geometry until saved. Query UUIDs from disk only after a save.
+- Batches ≤16 ops (phase5.md lesson 4); large `kicad_batch` payloads hit the output token limit and do not execute — split.
+- No `delete_via`/zone-delete tool → file window with pcbnew stopped (see §2 recovery + §0.4).
+- Python helper: pass coords through `map(float,(...))` before arithmetic (saved coords can be strings).
+- SMD pads exist on F.Cu only — a B.Cu trace cannot connect to them (caused the Q2.3 gap).
+- DRC is not fully deterministic; re-run before judging.
+
+### 0.8 Next steps (ordered)
+
+1. Fix the 59 errors by group (§0.2): start with group 1 (WATER_LVL/IO14 — move x=42.3 riser or re-enter), then group 4 (SCL x=34.8 vs VMOT), then groups 2/3/8/9 (MIST_SW/FAN_SW/MIST_EN vs +5V/+3V3), then the crossings (§0.2 item 6), then group 7 (IO32 vs WATER_LVL via).
+2. Wire the signal gaps (§0.3): U7.4 (SDA), J3.4/J4.4 (SCL), Q2.3 (MIST_SW F stub + via (49,51)), R5.2 (MIST_GATE) + relocate the MIST_GATE via, IO13/IO33/WATER_LVL artifacts, +3V3/+5V dangling pairs.
+3. Save, re-run DRC, iterate to 0 errors.
+4. File window (pcbnew stopped): delete orphan vias (§0.4) + dangling tracks; relaunch pcbnew; re-verify.
+5. Phase 7 — GND: wire the ~24 GND unconnected items, GND pour + refill (`run_drc {refill_zones:true, sync_live_board:true}` or CLI), final DRC to 0 errors.
+6. Phase 6 verification per §6: `run_erc`, `export_netlist_summary`, confirm `min_through_hole_diameter` 0.2 in `fan.kicad_pro`.
+
+### 0.9 Key pad coordinates (measured; re-derive if footprints move)
+
+- U1 (45,1.45) r0, left x=45, right x=70.4, pitch 2.54 from y=1.45: p1 /+3V3 (45,1.45); p2 /GND (70.4,1.45); p4 /FAN_DRIVE (70.4,3.99); p6 /SCL (70.4,6.53); p12 /SDA (70.4,14.15); p13 /IO32 (45,16.69); p14 /GND (70.4,16.69); p15 /IO33 (45,19.23); p16 /MIST_EN (70.4,19.23); p18 /IO18 (70.4,21.77); p19 /STEP (45,24.31); p21 /DIR (45,26.85); p23 /IO14; p25 unconnected-(IO12) (45,31.93); p26 /WATER_LVL (70.4,31.93); p27 /GND (45,34.47); p29 /IO13 (45,37.01); p37 /+5V.
+- U3 (38.5,16.5) r0: p1 /+12V_IN (38.5,16.5), p2 /GND (38.5,19.04), p3 /+5V (38.5,21.58), p4 /GND (38.5,24.12). U4 (38.5,28.5): p3 (38.5,33.58). U5 (33,41): +3V3 (33,41), GND (33,43.54), SCL (33,46.08), SDA (33,48.62). U6 (38.5,2): FUSED_12V (38.5,2), +12V_IN (38.5,4.54), GND (38.5,7.08), SCL (38.5,9.62), SDA (38.5,12.16). U7 (26,38): p1 (26,38), p2 (26,40.54), SCL (26,43.08), SDA (26,45.62), ADDR-unconnected (26,48.16).
+- J2 (3,44): p2 /FAN_SW (8.08,44). J3 (10.5,55): p1 +3V3 (10.5,55), p2 GND (15.58,55), p3 /SDA (20.66,55), p4 /SCL (25.74,55). J4 (3,24): p2 /GND (8.08,24), p3 /SDA (13.16,24), p4 /SCL (18.24,24). J5 (69,55): /+5V (69,55), /GND (74.08,55), /MIST_SW (79.16,55). J7 (3,34): p2 /WATER_LVL (8.08,34). J8 (32,55): p2 /GND, p3 /IO32 (42.16,55).
+- D1 (55,52.5) r90: p1 /FAN_SW (55,54.5), p2 /VIN12 (55,50.5). Q1 (60,51): (59.062,50.05)/(59.062,51.95)/(60.938,51). Q2 (48,51): (47.062,50.05)/(47.062,51.95)/(48.938,51). R1 (64,51) r−90: (64,51.913)/(64,50.088). R2 (62,55) r−90: (62,55.913)/(62,54.088). R3 (29.5,42) r90: p1 +3V3 (29.5,42.91), p2 /SDA (29.5,41.0875). R4 (29.5,46) r90: p1 +3V3 (29.5,46.91), p2 /SCL (29.5,45.0875). R5 (51,54): p1 /MIST_EN (50.087,54), p2 /MIST_GATE (51.9125,54). R6 (47,56.5): (46.087,56.5)/(47.912,56.5).
+- Design rules: 0.2 mm copper clearance; 0.25 mm hole clearance; 0.5 mm edge clearance; power 0.6–1.0 mm, signals 0.4 mm; via drill 0.4/pad 0.8. Stackup fixed 2 layers. No freerouting (no java) — hand-placed geometry, DRC as sole oracle.
+
+### 0.10 Recovery if pcbnew dies
+
+Kill stale kicad app + all pcbnew instances by explicit PID; clear `/tmp/kicad/api*.sock`, `/tmp/kicad/api.lock`, `fan/~fan.kicad_pcb.lck`, `fan/~fan.kicad_pro.lck`; relaunch `cd .../fan && DISPLAY=:10.0 setsid pcbnew fan.kicad_pcb >/tmp/pcbnew.log 2>&1 &`; verify with `kicad_status`; reload toolsets (`project, pcb_board, pcb_components, pcb_routing, verification`). Last-known-good: pcbnew pid 3561, konnect daemon port 45771 (will differ after restart — read `/tmp/pi-kicad-daemon-*/daemon-*.toml`).
+
+---
+
 ## 1. Project and current state (measured)
 
 - Project dir: `/home/agent/workspace/testkicad/fan-qwen4/fan/` (`fan.kicad_pro`, `fan.kicad_sch`, `fan.kicad_pcb`, `sym-lib-table`, `fp-lib-table`)
@@ -176,6 +278,8 @@ Measurement module: RESOLVED — INA219 module (I2C, 0-26 V bus, 0.1 R shunt), a
 - Charging path: RESOLVED — off-board solar charge controller (panel and battery wired through it, never touching this board); board measures at the battery terminals via INA219 only.
 
 ## 6. TODO for the next chat (ordered)
+
+**SUPERSEDED for PCB state by §0 (RESUME BRIEF, 2026-12-10).** Sections below are historical; §0.8 is the live ordered TODO.
 
 **Phase 0 — COMPLETE (all 11 items decided, see section 5).** Pre-Phase-1 verifications:
 1. ~~User's LM2596 unit~~ RESOLVED by pick (user: "not known yet, you pick from experience", 2026-12-09): **fixed-5 V LM2596, input range 4.5-40 V** (covers the 11-14.6 V bus with margin; no ADJ trim pot to set or drift). If the unit actually bought is ADJ, set trim to 5.00 V before mounting.
