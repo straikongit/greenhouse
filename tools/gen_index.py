@@ -44,7 +44,7 @@ ORDER = ['/VBAT','/FUSED_12V','/+12V_IN','/VIN12','/VMOT','/+5V','/+3V3','/GND',
 lines = []
 lines.append("# fan-qwen4 — per-net connection index (bench reference)")
 lines.append("")
-lines.append("Generated 2026-12-10 (post fan tacho/PWM change, §0.11) from `fan/fan.kicad_pcb` (pad coordinates, rotation-corrected, verified against handout §0.7) and `fan/fan.kicad_sch` netlist.")
+lines.append("Generated 2026-12-10 (post fan tacho/PWM change, §0.11) from `greenhouse/greenhouse.kicad_pcb` (pad coordinates, rotation-corrected, verified against handout §0.7) and `greenhouse/greenhouse.kicad_sch` netlist.")
 lines.append("Coordinates are board mm, origin top-left, +y down-board (KiCad convention).")
 lines.append("")
 for net in ORDER:

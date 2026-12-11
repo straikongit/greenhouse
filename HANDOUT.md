@@ -131,6 +131,18 @@ This audit precedes §0.5 step 1 as the user's chosen immediate work. What no fi
 
 **Carried limitations:** antenna keepout still unhonored (§0.4 item 3); VMOT single-via finding from the §0.10 routing audit stands (moot at the resolved fan's 0.17 A, documented there).
 
+### 0.12 Session 2026-12-11 — folder consolidation: `greenhouse/` is the sole board folder (supersedes all `fan/` path references below)
+
+**Decision (user, this thread):** greenhouse should be the only folder holding pcb/sch; `fan/` declared obsolete and deleted.
+
+- **Content:** `greenhouse/greenhouse.kicad_sch` and `greenhouse/greenhouse.kicad_pcb` are byte-identical copies of the §0.11 design (verified `cmp`); `greenhouse.kicad_pro` = `fan.kicad_pro` with 3 renamed identifiers (`meta.filename`, sheet `filename`, sheet `name` → greenhouse); lib tables copied from `fan/` (point at `~/.pi/kicad-symbols/fan_qwen4.kicad_sym` and `~/.pi/kicad-footprints/fan_qwen4.pretty`). Old local `greenhouse.kicad_sym` deleted (unused).
+- **Deleted:** the whole `fan/` directory (design files, `fan-drc.*`, `fan-erc.rpt`, lock files). Git history retains it: restore with `git checkout a78f9f0 -- fan/`.
+- **Re-pointed:** `tools/reroute.sh` (BOARD/PRO/install path), `tools/padcoords.py`, `tools/gen_index.py` (generated text), `tools/README.md`. `fan_route.*` artifact names unchanged (DSN stem constraint).
+- **Reading rule for this HANDOUT:** every `fan/fan.*` path/command below (DRC, ERC, undo, §0.7 coordinates derivations) now means `greenhouse/greenhouse.*`. §0.7 pad coordinates, netlist facts, and §0.11 geometry are unchanged (same bytes).
+- **Superseded state:** the interim rescaled 45×35 copy (commits pre-`a78f9f0`... `a78f9f0` itself) is replaced; restore it with `git checkout a78f9f0 -- greenhouse/`.
+- **Verified after consolidation (measured):** DRC on `greenhouse/greenhouse.kicad_pcb` with refill: 101 violations / 0 errors / 0 unconnected / 4 parity (H1–H4) — matches §0.11 exactly.
+- **Stale doc remaining:** `greenhouse/README.md` still describes the old-copy provenance; historical, left as-is.
+
 ---
 
 ## 1. Project and current state (measured)

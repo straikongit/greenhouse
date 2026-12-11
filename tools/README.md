@@ -1,6 +1,6 @@
 # tools/ — Freerouting auto-route pipeline
 
-Permanent, scriptable auto-routing for `fan/fan.kicad_pcb`. Adopted 2026-12-10
+Permanent, scriptable auto-routing for `greenhouse/greenhouse.kicad_pcb` (folder consolidated 2026-12-11; was `fan/fan.kicad_pcb`). Adopted 2026-12-10
 after hand-routing stalled at 59 DRC errors (restore point: git `1e0b000`).
 
 ## Result state (measured 2026-12-10, project board)
@@ -30,7 +30,7 @@ after hand-routing stalled at 59 DRC errors (restore point: git `1e0b000`).
 cd <project>/tools
 ./reroute.sh                 # output in tools/out/ (gitignored)
 # review tools/out/fan_route_final-drc.json, then install:
-cp out/fan_route_final.kicad_pcb ../fan/fan.kicad_pcb
+cp out/fan_route_final.kicad_pcb ../greenhouse/greenhouse.kicad_pcb
 ```
 
 Re-installing the binary (if lost — `/tmp` copies are volatile):

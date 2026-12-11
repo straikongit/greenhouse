@@ -1,8 +1,8 @@
 # Routing audit — fan-qwen4 (2026-12-10, rev. 2 — post fan tacho/PWM change)
 
-Method: read-only file analysis of `fan/fan.kicad_pcb` (s-expression parse) + `kicad-cli` netlist/DRC + geometric resistance/island computation. Audit script: `/tmp/audit/routing_audit.py` (volatile; re-derive from this report if needed). Supersedes rev. 1 (2026-12-10 11:31 UTC, pre-change state at git `7292da8`).
+Method: read-only file analysis of `greenhouse/greenhouse.kicad_pcb` (s-expression parse) + `kicad-cli` netlist/DRC + geometric resistance/island computation. Audit script: `/tmp/audit/routing_audit.py` (volatile; re-derive from this report if needed). Supersedes rev. 1 (2026-12-10 11:31 UTC, pre-change state at git `7292da8`).
 
-Board state verified before auditing: **0 errors / 0 unconnected / 101 warnings / 4 schematic-parity** re-measured 2026-12-10 14:13 UTC (`fan/fan-drc.json`). Board geometry parsed: **347 segments, 19 vias, 2 zones, 34 footprints** — matches HANDOUT §0.11 exactly (change committed at `9d502af`, HEAD `502aa42`).
+Board state verified before auditing: **0 errors / 0 unconnected / 101 warnings / 4 schematic-parity** re-measured 2026-12-10 14:13 UTC (`fan/fan-drc.json`; folder consolidated 2026-12-11 — the same board now lives at `greenhouse/greenhouse.kicad_pcb`, byte-identical; current DRC report: `greenhouse/greenhouse-drc.rpt`). Board geometry parsed: **347 segments, 19 vias, 2 zones, 34 footprints** — matches HANDOUT §0.11 exactly (change committed at `9d502af`, HEAD `502aa42`).
 
 ## Verdict summary
 
@@ -16,7 +16,7 @@ Board state verified before auditing: **0 errors / 0 unconnected / 101 warnings 
 
 ## 1. Netlist parity
 
-Source: `kicad-cli sch export netlist fan/fan.kicad_sch -o /tmp/fan_qwen4.net` (regenerated 14:12 UTC, post-change) vs pad→net assignments parsed from the board file.
+Source: `kicad-cli sch export netlist greenhouse/greenhouse.kicad_sch -o /tmp/fan_qwen4.net` (regenerated 14:12 UTC, post-change) vs pad→net assignments parsed from the board file.
 
 - Schematic: 29 wired nets, 109 component pins + 19 no-connect pseudo-nets. PCB: same 128 assignments. **Diff both directions: empty.** Every netlist pin appears on the same net in the board and vice versa.
 - New nets confirmed: `/FAN_TACH` = J2.3 + R7.1 + U1.9 (3 pads); `/FAN_PWM` = J2.4 + R8.2 (2); `/FAN_PWM_GPIO` = R8.1 + U1.20 (2); R7.2 joins `/+3V3` (12 pads now). U1 pads 9/20 left the no-connect set (20 → 19 NC flags incl. J6.4, U7.5).
@@ -107,8 +107,8 @@ Etch/plating/solder integrity, actual via plating thickness (the ~1 A figure is 
 ## Reproduction
 
 ```
-cd .../fan-qwen4/fan
-kicad-cli pcb drc fan.kicad_pcb --format json --severity-all --schematic-parity --all-track-errors   # no stdout redirect
-kicad-cli sch export netlist fan/fan.kicad_sch -o /tmp/fan_qwen4.net
+cd .../fan-qwen4/greenhouse
+kicad-cli pcb drc greenhouse.kicad_pcb --format json --severity-all --schematic-parity --all-track-errors   # no stdout redirect
+kicad-cli sch export netlist greenhouse/greenhouse.kicad_sch -o /tmp/fan_qwen4.net
 python3 /tmp/audit/routing_audit.py    # outputs JSON to stdout; script volatile — re-derive if /tmp cleared
 ```

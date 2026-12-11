@@ -1,6 +1,6 @@
 # fan-qwen4 — per-net connection index (bench reference)
 
-Generated 2026-12-10 (post fan tacho/PWM change, §0.11) from `fan/fan.kicad_pcb` (pad coordinates, rotation-corrected, verified against handout §0.7) and `fan/fan.kicad_sch` netlist.
+Generated 2026-12-10 (post fan tacho/PWM change, §0.11) from `greenhouse/greenhouse.kicad_pcb` (pad coordinates, rotation-corrected, verified against handout §0.7) and `greenhouse/greenhouse.kicad_sch` netlist.
 Coordinates are board mm, origin top-left, +y down-board (KiCad convention).
 
 ## /VBAT  (2 pads)

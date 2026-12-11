@@ -1,4 +1,4 @@
 (sym_lib_table
   (version 7)
-  (lib (name "fan_qwen4") (type "KiCad") (uri "/home/agent/workspace/testkicad/fan-qwen4/greenhouse/greenhouse.kicad_sym") (options "") (descr ""))
+  (lib (name "fan_qwen4") (type "KiCad") (uri "/home/agent/.pi/kicad-symbols/fan_qwen4.kicad_sym") (options "") (descr ""))
 )

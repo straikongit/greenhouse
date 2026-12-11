@@ -4,14 +4,14 @@
 # Usage:  ./reroute.sh [outdir]          (default outdir: tools/out)
 # Output: <outdir>/fan_route_final.kicad_pcb  — candidate board, DRC-verified.
 # Install (after reviewing the DRC report):
-#   cp <outdir>/fan_route_final.kicad_pcb ../fan/fan.kicad_pcb
+#   cp <outdir>/fan_route_final.kicad_pcb ../greenhouse/greenhouse.kicad_pcb
 #
 # Requires: tools/freerouting-cli (see tools/README.md), kicad-cli, python3-pcbnew.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-BOARD="$ROOT/fan/fan.kicad_pcb"
-PRO="$ROOT/fan/fan.kicad_pro"
+BOARD="$ROOT/greenhouse/greenhouse.kicad_pcb"
+PRO="$ROOT/greenhouse/greenhouse.kicad_pro"
 FR="$ROOT/tools/freerouting-cli"
 OUT="${1:-$ROOT/tools/out}"
 mkdir -p "$OUT"

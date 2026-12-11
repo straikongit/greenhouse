@@ -56,7 +56,7 @@ def wire(pts, color, w=4):
     line(pts, color, w)
 
 text(W//2, 30, "fan-qwen4  —  connection guide", 26, True, "#111111", "m")
-text(W//2, 58, "Generated from fan.kicad_sch netlist (kicad-cli sch export netlist, 2026-12-10, post tacho/PWM change). Pin numbers = connector silk numbers.", 13, False, "#444444", "m")
+text(W//2, 58, "Generated from greenhouse.kicad_sch netlist (kicad-cli sch export netlist, regenerated 2026-12-11, post tacho/PWM change). Pin numbers = connector silk numbers.", 13, False, "#444444", "m")
 
 BX0, BY0, BX1, BY1 = 620, 360, 1220, 760
 rect(BX0, BY0, BX1, BY1, C_BOARD, 3, "#eaf2f8")

@@ -35,7 +35,7 @@ def parse_se(text):
         return None
     return parse()
 
-tree = parse_se(open('/home/agent/workspace/testkicad/fan-qwen4/fan/fan.kicad_pcb').read())
+tree = parse_se(open('/home/agent/workspace/testkicad/fan-qwen4/greenhouse/greenhouse.kicad_pcb').read())
 
 def find_all(node, key):
     out = []
